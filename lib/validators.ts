@@ -15,9 +15,15 @@ export const ComponentCategory = z.enum([
   'suspension',
   'brakes',
   'cooling',
+  'fuel',
+  'controls',
+  'chassis',
   'other',
 ]);
 export type ComponentCategory = z.infer<typeof ComponentCategory>;
+
+export const ComponentAction = z.enum(['replace', 'clean', 'lubricate', 'inspect']);
+export type ComponentAction = z.infer<typeof ComponentAction>;
 
 const uuid = z.uuid();
 const isoDate = z.iso.date();

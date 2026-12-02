@@ -51,6 +51,11 @@ export function measuredLife(component: Component, rides: Ride[], services: Serv
 }
 
 /**
+ * Hours-based status. Date-based intervals (interval_months) also need the
+ * last service date: the item takes whichever limit comes first. pre_ride
+ * items are grouped into one checklist and shouldn't be flagged individually.
+ * TODO: add the date and break-in rules when implementing.
+ *
  * used ≥ interval → 'overdue'; interval − used ≤ DUE_SOON_HOURS → 'due_soon';
  * otherwise 'ok'.
  */

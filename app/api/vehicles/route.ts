@@ -20,6 +20,7 @@ export async function POST(request: Request) {
   if (body instanceof Response) return body;
 
   // TODO: insert into vehicles with user_id = auth.userId; if body.templateId, copy
-  // template_components into components. Return 201 with the new vehicle.
+  // template_components into components (including action, interval_months,
+  // at_break_in, pre_ride and notes). Return 201 with the new vehicle.
   return notImplemented('create vehicle');
 }
