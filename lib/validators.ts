@@ -1,0 +1,80 @@
+import { z } from 'zod';
+
+/** Riding conditions. Each one weights wear differently per component category (see lib/maintenance.ts). */
+export const Condition = z.enum(['trail', 'sand', 'mud', 'dust', 'racing']);
+export type Condition = z.infer<typeof Condition>;
+
+export const ComponentCategory = z.enum([
+  'engine_oil',
+  'transmission',
+  'engine_top_end',
+  'engine_bottom_end',
+  'air_intake',
+  'ignition',
+  'drivetrain',
+  'suspension',
+  'brakes',
+  'cooling',
+  'other',
+]);
+export type ComponentCategory = z.infer<typeof ComponentCategory>;
+
+const uuid = z.uuid();
+const isoDate = z.iso.date();
+const hours = z.number().nonnegative().max(100_000);
+const money = z.number().nonnegative().max(1_000_000);
+
+// ── Vehicles ────────────────────────────────────────────────────────────────
+
+export const vehicleCreate = z.object({
+  name: z.string().trim().min(1).max(80),
+  make: z.string().trim().min(1).max(60),
+  model: z.string().trim().min(1).max(60),
+  year: z.number().int().min(1950).max(2100).optional(),
+  stroke: z.union([z.literal(2), z.literal(4)]),
+  displacementCc: z.number().int().positive().max(2000).optional(),
+  startingHours: hours.default(0),
+  /** Copy components and intervals from this template, if given. */
+  templateId: uuid.optional(),
+});
+export type VehicleCreate = z.infer<typeof vehicleCreate>;
+
+export const vehicleUpdate = vehicleCreate.omit({ templateId: true }).partial();
+export type VehicleUpdate = z.infer<typeof vehicleUpdate>;
+
+// ── Rides ───────────────────────────────────────────────────────────────────
+
+export const rideCreate = z.object({
+  vehicleId: uuid,
+  riddenOn: isoDate,
+  hours: hours.positive().max(24),
+  conditions: z.array(Condition).min(1).default(['trail']),
+  notes: z.string().max(1000).optional(),
+});
+export type RideCreate = z.infer<typeof rideCreate>;
+
+export const ridesQuery = z.object({
+  condition: Condition.optional(),
+  sort: z.enum(['date_desc', 'date_asc', 'hours_desc']).default('date_desc'),
+});
+export type RidesQuery = z.infer<typeof ridesQuery>;
+
+// ── Services ────────────────────────────────────────────────────────────────
+
+export const serviceCreate = z.object({
+  componentId: uuid,
+  servicedOn: isoDate,
+  /** Vehicle hour meter reading at the time of service. */
+  vehicleHours: hours,
+  cost: money.optional(),
+  notes: z.string().max(1000).optional(),
+});
+export type ServiceCreate = z.infer<typeof serviceCreate>;
+
+// ── Forecast ────────────────────────────────────────────────────────────────
+
+export const forecastQuery = z.object({
+  /** Planned riding hours for the season. */
+  hours: z.coerce.number().positive().max(2000).default(70),
+});
+export type ForecastQuery = z.infer<typeof forecastQuery>;

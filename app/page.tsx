@@ -1,5 +1,5 @@
 import { Typography, Box } from "@mui/material";
-import LinkButton from "./components/LinkButton";
+import Link from "next/link"
 
 export default function Home() {
   return (
@@ -7,9 +7,9 @@ export default function Home() {
       <Box className="mx-auto max-w-4xl">
         <Typography variant="h1">Header Font</Typography>
         <Typography variant="body1">Body Font!</Typography>
-        <LinkButton href="/test" variant="contained" color="primary" className="mt-4 ">
+        <Link href="/test" color="primary" className="mt-4 ">
           Test Page
-        </LinkButton>
+        </Link>
         <br />
         <Typography variant="caption">
           Contains a page of our customized MUI components.
