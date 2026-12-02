@@ -10,7 +10,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import LinkButton from '@/app/components/LinkButton';
-import { useToday } from '@/app/components/useToday';
+import { useNow } from '@/app/components/useNow';
 import type { Component } from '@/lib/types';
 
 type Part = Pick<Component, 'id' | 'name' | 'action' | 'cost'>;
@@ -29,16 +29,18 @@ export default function ServiceForm({
   initialPartId: string;
 }) {
   const router = useRouter();
-  const today = useToday();
+  const now = useNow();
   const [partId, setPartId] = useState(initialPartId);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [pickedTime, setPickedTime] = useState<string | null>(null);
   const [hours, setHours] = useState(totalHours.toFixed(1));
   const [cost, setCost] = useState('');
   const [notes, setNotes] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const date = pickedDate ?? today;
+  const date = pickedDate ?? now.today;
+  const time = pickedTime ?? now.time;
   const usualCost = parts.find((p) => p.id === partId)?.cost;
 
   async function onSubmit(e: React.FormEvent) {
@@ -52,6 +54,7 @@ export default function ServiceForm({
       body: JSON.stringify({
         componentId: partId,
         servicedOn: date,
+        servicedTime: time,
         vehicleHours: Number(hours),
         cost: cost === '' ? undefined : Number(cost),
         notes: notes.trim() || undefined,
@@ -66,6 +69,7 @@ export default function ServiceForm({
     }
 
     setPickedDate(null);
+    setPickedTime(null);
     setCost('');
     setNotes('');
     router.push(`/vehicles/${vehicleId}`);
@@ -91,9 +95,18 @@ export default function ServiceForm({
               type="date"
               required
               fullWidth
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today || undefined } }}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: now.today || undefined } }}
               value={date}
               onChange={(e) => setPickedDate(e.target.value)}
+            />
+            <TextField
+              label="Time"
+              type="time"
+              required
+              fullWidth
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={time}
+              onChange={(e) => setPickedTime(e.target.value)}
             />
             <TextField
               label="Hour meter"

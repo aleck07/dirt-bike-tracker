@@ -57,6 +57,7 @@ export interface Ride {
   vehicle_id: string;
   user_id: string;
   ridden_on: string;
+  ridden_time: string;
   hours: number;
   conditions: Condition[];
   notes: string | null;
@@ -69,6 +70,7 @@ export interface Service {
   vehicle_id: string;
   user_id: string;
   serviced_on: string;
+  serviced_time: string;
   vehicle_hours: number;
   cost: number | null;
   notes: string | null;

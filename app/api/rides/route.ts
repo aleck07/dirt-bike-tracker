@@ -14,6 +14,7 @@ export async function POST(request: Request) {
       vehicle_id: body.vehicleId,
       user_id: auth.userId,
       ridden_on: body.riddenOn,
+      ridden_time: body.riddenTime,
       hours: body.hours,
       conditions: body.conditions,
       notes: body.notes,

@@ -15,6 +15,7 @@ import PageHeader from '@/app/components/PageHeader';
 import StatusChip from '@/app/components/StatusChip';
 import { STATUS_COLOR } from '@/app/components/statusColor';
 import TextLink from '@/app/components/TextLink';
+import { when } from '@/lib/maintenance';
 import type { PartStatus, VehicleDetail } from '@/lib/types';
 import PreRideChecklist from './PreRideChecklist';
 
@@ -92,7 +93,7 @@ function ServiceHistory({ vehicle }: { vehicle: VehicleDetail }) {
             <ListItem key={s.id} disableGutters divider>
               <ListItemText
                 primary={partName(s.component_id)}
-                secondary={[s.serviced_on, `${s.vehicle_hours} h`, s.cost !== null && `$${s.cost.toFixed(2)}`, s.notes]
+                secondary={[when(s.serviced_on, s.serviced_time), `${s.vehicle_hours} h`, s.cost !== null && `$${s.cost.toFixed(2)}`, s.notes]
                   .filter(Boolean)
                   .join(' · ')}
               />
@@ -155,7 +156,7 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
                       <ListItem key={r.id} disableGutters divider>
                         <ListItemText
                           primary={`${r.hours} h`}
-                          secondary={[r.ridden_on, r.conditions.map(capitalize).join(', '), r.notes]
+                          secondary={[when(r.ridden_on, r.ridden_time), r.conditions.map(capitalize).join(', '), r.notes]
                             .filter(Boolean)
                             .join(' · ')}
                         />

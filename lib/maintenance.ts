@@ -17,15 +17,28 @@ export function adjustedHours(ride: Pick<Ride, 'hours' | 'conditions'>, category
   return ride.hours * Math.max(1, ...multipliers);
 }
 
-export function hoursSinceService(component: Component, rides: Ride[], services: Service[]): number {
+// Sortable "date time" key
+export const when = (date: string, time: string) => `${date} ${time.slice(0, 5)}`;
+
+export function hoursSinceService(
+  component: Component,
+  components: Component[],
+  rides: Ride[],
+  services: Service[],
+): number {
+  // A new part also resets the other tasks on it, e.g. replacing the chain resets lubricating it
+  const resetBy = components
+    .filter((c) => c.id === component.id || (c.name === component.name && c.action === 'replace'))
+    .map((c) => c.id);
+
   const lastService = services
-    .filter((s) => s.component_id === component.id)
-    .map((s) => s.serviced_on)
+    .filter((s) => resetBy.includes(s.component_id))
+    .map((s) => when(s.serviced_on, s.serviced_time))
     .sort()
     .at(-1);
 
   return rides
-    .filter((r) => !lastService || r.ridden_on > lastService)
+    .filter((r) => !lastService || when(r.ridden_on, r.ridden_time) > lastService)
     .reduce((sum, r) => sum + adjustedHours(r, component.category), 0);
 }
 

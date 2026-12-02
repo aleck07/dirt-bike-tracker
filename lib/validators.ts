@@ -26,6 +26,7 @@ export type ComponentAction = z.infer<typeof ComponentAction>;
 
 const uuid = z.uuid();
 const isoDate = z.iso.date();
+const timeOfDay = z.iso.time({ precision: -1 });
 const hours = z.number().nonnegative().max(100_000);
 const money = z.number().nonnegative().max(1_000_000);
 
@@ -47,6 +48,7 @@ export type VehicleUpdate = z.infer<typeof vehicleUpdate>;
 export const rideCreate = z.object({
   vehicleId: uuid,
   riddenOn: isoDate,
+  riddenTime: timeOfDay,
   hours: hours.positive().max(24),
   conditions: z.array(Condition).min(1).default(['trail']),
   notes: z.string().max(1000).optional(),
@@ -62,6 +64,7 @@ export type RidesQuery = z.infer<typeof ridesQuery>;
 export const serviceCreate = z.object({
   componentId: uuid,
   servicedOn: isoDate,
+  servicedTime: timeOfDay,
   vehicleHours: hours,
   cost: money.optional(),
   notes: z.string().max(1000).optional(),

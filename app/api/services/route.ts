@@ -25,6 +25,7 @@ export async function POST(request: Request) {
       vehicle_id: part.vehicle_id,
       user_id: userId,
       serviced_on: body.servicedOn,
+      serviced_time: body.servicedTime,
       vehicle_hours: body.vehicleHours,
       cost: body.cost ?? part.cost,
       notes: body.notes,

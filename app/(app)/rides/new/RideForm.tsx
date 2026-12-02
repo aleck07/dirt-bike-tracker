@@ -12,7 +12,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import LinkButton from '@/app/components/LinkButton';
-import { useToday } from '@/app/components/useToday';
+import { useNow } from '@/app/components/useNow';
 import { Condition } from '@/lib/validators';
 
 export default function RideForm({
@@ -23,16 +23,18 @@ export default function RideForm({
   initialVehicleId: string;
 }) {
   const router = useRouter();
-  const today = useToday();
+  const now = useNow();
   const [vehicleId, setVehicleId] = useState(initialVehicleId);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [pickedTime, setPickedTime] = useState<string | null>(null);
   const [hours, setHours] = useState('');
   const [conditions, setConditions] = useState<Condition[]>(['trail']);
   const [notes, setNotes] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const date = pickedDate ?? today;
+  const date = pickedDate ?? now.today;
+  const time = pickedTime ?? now.time;
 
   function toggle(condition: Condition) {
     const next = conditions.includes(condition)
@@ -52,6 +54,7 @@ export default function RideForm({
       body: JSON.stringify({
         vehicleId,
         riddenOn: date,
+        riddenTime: time,
         hours: Number(hours),
         conditions,
         notes: notes.trim() || undefined,
@@ -66,6 +69,7 @@ export default function RideForm({
     }
 
     setPickedDate(null);
+    setPickedTime(null);
     setHours('');
     setConditions(['trail']);
     setNotes('');
@@ -100,9 +104,18 @@ export default function RideForm({
               type="date"
               required
               fullWidth
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today || undefined } }}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: now.today || undefined } }}
               value={date}
               onChange={(e) => setPickedDate(e.target.value)}
+            />
+            <TextField
+              label="Start time"
+              type="time"
+              required
+              fullWidth
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={time}
+              onChange={(e) => setPickedTime(e.target.value)}
             />
           </Stack>
           <Box>

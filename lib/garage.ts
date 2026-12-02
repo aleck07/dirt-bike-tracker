@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { hoursSinceService, status } from './maintenance';
+import { hoursSinceService, status, when } from './maintenance';
 import type { Component, Ride, Service, Vehicle, VehicleDetail, VehicleSummary } from './types';
 
 type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; services: Service[] };
@@ -22,7 +22,7 @@ export function toDetail(v: VehicleRow): VehicleDetail {
   const parts = v.components
     .filter((c) => !c.pre_ride)
     .map((c) => {
-      const used = hoursSinceService(c, v.rides, v.services);
+      const used = hoursSinceService(c, v.components, v.rides, v.services);
       return {
         ...c,
         used,
@@ -47,7 +47,9 @@ export function toDetail(v: VehicleRow): VehicleDetail {
     costPerRide: null,
     parts,
     preRide: v.components.filter((c) => c.pre_ride).sort((a, b) => a.name.localeCompare(b.name)),
-    rides: [...v.rides].sort((a, b) => b.ridden_on.localeCompare(a.ridden_on)),
-    services: [...v.services].sort((a, b) => b.serviced_on.localeCompare(a.serviced_on)),
+    rides: [...v.rides].sort((a, b) => when(b.ridden_on, b.ridden_time).localeCompare(when(a.ridden_on, a.ridden_time))),
+    services: [...v.services].sort((a, b) =>
+      when(b.serviced_on, b.serviced_time).localeCompare(when(a.serviced_on, a.serviced_time)),
+    ),
   };
 }
