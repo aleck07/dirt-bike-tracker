@@ -1,13 +1,11 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { connection } from 'next/server';
 
-/**
- * Supabase client for Server Components, Route Handlers and Server Actions.
- * Create a new one per request. Under cacheComponents, call this inside a
- * <Suspense> boundary, since it reads cookies().
- */
 export async function createClient() {
   const cookieStore = await cookies();
+  // Supabase reads the clock, which Next only allows once there's a real request
+  await connection();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,8 +19,7 @@ export async function createClient() {
           try {
             cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
           } catch {
-            // Called from a Server Component, where cookies are read-only.
-            // Safe to ignore: proxy.ts refreshes the session on every request.
+            // Server Components can't set cookies; proxy.ts handles the refresh
           }
         },
       },

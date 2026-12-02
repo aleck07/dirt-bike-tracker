@@ -7,16 +7,12 @@ import PageHeader from '@/app/components/PageHeader';
 import VehicleCard from '@/app/components/VehicleCard';
 import EmptyState from '@/app/components/EmptyState';
 import { createClient } from '@/lib/supabase/server';
-import type { VehicleSummary } from '@/lib/types';
+import { getGarage } from '@/lib/garage';
 
 export const metadata: Metadata = { title: 'Garage · RevLog' };
 
 async function Vehicles() {
-  const supabase = await createClient();
-  void supabase;
-  // TODO: load vehicles + components/rides/services and build summaries
-  // (same logic as GET /api/vehicles; share it in a lib/queries.ts).
-  const vehicles: VehicleSummary[] = [];
+  const vehicles = await getGarage(await createClient());
 
   if (vehicles.length === 0) {
     return <EmptyState title="No vehicles yet">Add your first bike to start tracking hours.</EmptyState>;
@@ -52,9 +48,8 @@ export default function GaragePage() {
         subtitle="Your vehicles and what needs attention"
         actions={
           <>
-            {/* TODO: routes or dialogs for these forms */}
-            <LinkButton href="/garage" variant="outlined">Add vehicle</LinkButton>
-            <LinkButton href="/garage" variant="contained">Log ride</LinkButton>
+            <LinkButton href="/vehicles/new" variant="outlined">Add vehicle</LinkButton>
+            <LinkButton href="/rides/new" variant="contained">Log ride</LinkButton>
           </>
         }
       />

@@ -1,6 +1,6 @@
 -- RevLog initial schema: templates, garage, rides, services, RLS, seed templates.
 
--- ── Shared ──────────────────────────────────────────────────────────────────
+-- Shared
 
 -- Kept in sync with ComponentCategory in lib/validators.ts.
 create domain public.component_category as text check (value in (
@@ -8,7 +8,7 @@ create domain public.component_category as text check (value in (
   'ignition', 'drivetrain', 'suspension', 'brakes', 'cooling', 'other'
 ));
 
--- ── Templates (read-only seed data) ─────────────────────────────────────────
+-- Templates (read-only seed data)
 
 create table public.vehicle_templates (
   id uuid primary key default gen_random_uuid(),
@@ -29,7 +29,7 @@ create table public.template_components (
   unique (template_id, name)
 );
 
--- ── Garage ──────────────────────────────────────────────────────────────────
+-- Garage
 
 create table public.vehicles (
   id uuid primary key default gen_random_uuid(),
@@ -91,7 +91,7 @@ create index services_component_id_serviced_on_idx on public.services (component
 create index services_vehicle_id_idx on public.services (vehicle_id);
 create index services_user_id_idx on public.services (user_id);
 
--- ── Row Level Security ──────────────────────────────────────────────────────
+-- Row Level Security
 
 alter table public.vehicle_templates enable row level security;
 alter table public.template_components enable row level security;
@@ -176,14 +176,14 @@ create policy "own services: update" on public.services
 create policy "own services: delete" on public.services
   for delete to authenticated using ((select auth.uid()) = user_id);
 
--- ── Data API grants ─────────────────────────────────────────────────────────
+-- Data API grants
 -- Explicit, in case the project doesn't auto-expose new tables. RLS still applies.
 
 grant select on public.vehicle_templates, public.template_components to anon, authenticated;
 grant select, insert, update, delete
   on public.vehicles, public.components, public.rides, public.services to authenticated;
 
--- ── Seed templates ──────────────────────────────────────────────────────────
+-- Seed templates
 -- Generic starting points with typical intervals. Add specific bikes from their
 -- owner's manuals; users can edit intervals and costs on their own copy.
 

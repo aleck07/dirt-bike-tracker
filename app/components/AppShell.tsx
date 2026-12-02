@@ -23,7 +23,7 @@ const DRAWER_WIDTH = 240;
 
 const nav = [
   // Vehicle pages live under the garage, so they highlight Garage.
-  { label: 'Garage', href: '/garage', icon: <HomeOutlined />, match: ['/garage', '/vehicles'] },
+  { label: 'Garage', href: '/garage', icon: <HomeOutlined />, match: ['/garage', '/vehicles', '/rides', '/services'] },
   { label: 'Part life', href: '/stats', icon: <BarChartOutlined />, match: ['/stats'] },
   { label: 'Season forecast', href: '/forecast', icon: <CalendarTodayOutlined />, match: ['/forecast'] },
 ];
@@ -72,8 +72,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Typography variant="h1" component="div" sx={{ fontSize: '1.75rem', mb: 3, mt: 1 }}>
         RevLog
       </Typography>
-      {/* usePathname suspends on routes with unknown dynamic params (/vehicles/[id])
-          under cacheComponents, so the active-link list gets its own boundary. */}
+      {/* usePathname suspends on /vehicles/[id] */}
       <Suspense fallback={<NavLinks pathname={null} onNavigate={closeMobile} />}>
         <ActiveNavLinks onNavigate={closeMobile} />
       </Suspense>

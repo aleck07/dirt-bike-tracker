@@ -2,7 +2,6 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-/** Title row shared by app pages: optional breadcrumbs, h1, subtitle, actions on the right. */
 export default function PageHeader({
   title,
   subtitle,

@@ -1,0 +1,174 @@
+import Box from '@mui/material/Box';
+import Breadcrumbs from '@mui/material/Breadcrumbs';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Grid from '@mui/material/Grid';
+import LinearProgress from '@mui/material/LinearProgress';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import EmptyState from '@/app/components/EmptyState';
+import LinkButton from '@/app/components/LinkButton';
+import PageHeader from '@/app/components/PageHeader';
+import StatusChip from '@/app/components/StatusChip';
+import { STATUS_COLOR } from '@/app/components/statusColor';
+import TextLink from '@/app/components/TextLink';
+import type { PartStatus, VehicleDetail } from '@/lib/types';
+import PreRideChecklist from './PreRideChecklist';
+
+const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+function intervalLabel(p: PartStatus) {
+  const limits = [
+    p.interval_hours !== null && `${p.interval_hours} h`,
+    p.interval_months !== null && `${p.interval_months} months`,
+  ].filter(Boolean);
+  return `${capitalize(p.action)} every ${limits.join(' or ')}`;
+}
+
+function PartRow({ part }: { part: PartStatus }) {
+  const { remaining } = part;
+  return (
+    <ListItem disableGutters divider sx={{ display: 'block', py: 1.5 }}>
+      <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Box>
+          <Typography sx={{ fontWeight: 500 }}>{part.name}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {intervalLabel(part)}
+          </Typography>
+          {part.notes && (
+            <Typography variant="body2" color="text.secondary">
+              {part.notes}
+            </Typography>
+          )}
+        </Box>
+        {remaining !== null && <StatusChip status={part.status} />}
+      </Stack>
+      {remaining === null ? (
+        <Typography variant="body2" color="text.secondary">
+          Date reminders aren&apos;t tracked yet
+        </Typography>
+      ) : (
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 1 }}>
+          <LinearProgress
+            variant="determinate"
+            aria-label={`${part.name} wear`}
+            value={Math.min(100, (part.used / part.interval_hours!) * 100)}
+            color={STATUS_COLOR[part.status]}
+            sx={{ flexGrow: 1 }}
+          />
+          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+            {remaining < 0 ? `${(-remaining).toFixed(1)} h over` : `${remaining.toFixed(1)} h left`}
+          </Typography>
+        </Stack>
+      )}
+      <LinkButton
+        href={`/services/new?vehicle=${part.vehicle_id}&part=${part.id}`}
+        size="small"
+        variant="outlined"
+        aria-label={`Log service: ${part.name} (${part.action})`}
+        sx={{ mt: 1 }}
+      >
+        Log service
+      </LinkButton>
+    </ListItem>
+  );
+}
+
+function ServiceHistory({ vehicle }: { vehicle: VehicleDetail }) {
+  function partName(id: string) {
+    const part = vehicle.parts.find((p) => p.id === id);
+    return part ? `${part.name} (${part.action})` : 'Part';
+  }
+
+  return (
+    <Card>
+      <CardContent>
+        <Typography variant="h2">Service history</Typography>
+        <List>
+          {vehicle.services.map((s) => (
+            <ListItem key={s.id} disableGutters divider>
+              <ListItemText
+                primary={partName(s.component_id)}
+                secondary={[s.serviced_on, `${s.vehicle_hours} h`, s.cost !== null && `$${s.cost.toFixed(2)}`, s.notes]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            </ListItem>
+          ))}
+        </List>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
+  return (
+    <>
+      <PageHeader
+        breadcrumbs={
+          <Breadcrumbs sx={{ mb: 1 }}>
+            <TextLink href="/garage">Garage</TextLink>
+            <Typography color="text.secondary">{vehicle.name}</Typography>
+          </Breadcrumbs>
+        }
+        title={vehicle.name}
+        subtitle={`${vehicle.subtitle} · ${vehicle.totalHours.toFixed(1)} h`}
+        actions={
+          <LinkButton href={`/rides/new?vehicle=${vehicle.id}`} variant="contained">
+            Log ride
+          </LinkButton>
+        }
+      />
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, lg: 7 }}>
+          <Card>
+            <CardContent>
+              <Typography variant="h2">Parts</Typography>
+              {vehicle.parts.length === 0 ? (
+                <Typography color="text.secondary" sx={{ mt: 2 }}>
+                  No parts. Bikes added without a template start empty.
+                </Typography>
+              ) : (
+                <List>
+                  {vehicle.parts.map((p) => (
+                    <PartRow key={p.id} part={p} />
+                  ))}
+                </List>
+              )}
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid size={{ xs: 12, lg: 5 }}>
+          <Stack spacing={2}>
+            {vehicle.preRide.length > 0 && <PreRideChecklist items={vehicle.preRide} />}
+            {vehicle.rides.length === 0 ? (
+              <EmptyState title="No rides logged" />
+            ) : (
+              <Card>
+                <CardContent>
+                  <Typography variant="h2">Rides</Typography>
+                  <List>
+                    {vehicle.rides.map((r) => (
+                      <ListItem key={r.id} disableGutters divider>
+                        <ListItemText
+                          primary={`${r.hours} h`}
+                          secondary={[r.ridden_on, r.conditions.map(capitalize).join(', '), r.notes]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        />
+                      </ListItem>
+                    ))}
+                  </List>
+                </CardContent>
+              </Card>
+            )}
+            {vehicle.services.length > 0 && <ServiceHistory vehicle={vehicle} />}
+          </Stack>
+        </Grid>
+      </Grid>
+    </>
+  );
+}

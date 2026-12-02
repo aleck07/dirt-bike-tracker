@@ -15,8 +15,7 @@ export const metadata: Metadata = { title: 'Part life · RevLog' };
 async function PartLife() {
   const supabase = await createClient();
   void supabase;
-  // TODO: per vehicle, GET /api/vehicles/:id/stats logic: rated interval vs measuredLife,
-  // plus totals. Charts: secondary = actual life, primary = rated (colors.md).
+  // TODO: load real data
   return (
     <>
       <Grid container spacing={2} sx={{ mb: 4 }}>

@@ -1,16 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-/** Paths in the (app) route group. They require a signed-in user. */
-const PROTECTED_PREFIXES = ['/garage', '/vehicles', '/stats', '/forecast'];
+const PROTECTED_PREFIXES = ['/garage', '/vehicles', '/rides', '/services', '/stats', '/forecast'];
 
-/**
- * Refreshes the Supabase session cookies on every request and redirects
- * signed-out users away from app pages.
- *
- * TODO(guest mode): the proposal lets people use RevLog without an account,
- * keeping garage data in cookies. Until that exists, app pages require login.
- */
+// TODO: guest mode. App pages require login for now.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -32,8 +25,7 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Don't run code between createServerClient and getClaims(): the call
-  // refreshes the token, and skipping it logs users out at random.
+  // Keep this right after createServerClient, or sessions drop at random
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
 

@@ -1,0 +1,53 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { hoursSinceService, status } from './maintenance';
+import type { Component, Ride, Service, Vehicle, VehicleDetail, VehicleSummary } from './types';
+
+type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; services: Service[] };
+
+const SELECT = '*, components(*), rides(*), services(*)';
+
+export async function getGarage(supabase: SupabaseClient): Promise<VehicleSummary[]> {
+  const { data, error } = await supabase.from('vehicles').select(SELECT).order('created_at');
+  if (error) throw error;
+  return (data as VehicleRow[]).map((v) => toDetail(v));
+}
+
+export async function getVehicle(supabase: SupabaseClient, id: string): Promise<VehicleDetail | null> {
+  const { data, error } = await supabase.from('vehicles').select(SELECT).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data && toDetail(data as VehicleRow);
+}
+
+export function toDetail(v: VehicleRow): VehicleDetail {
+  const parts = v.components
+    .filter((c) => !c.pre_ride)
+    .map((c) => {
+      const used = hoursSinceService(c, v.rides, v.services);
+      return {
+        ...c,
+        used,
+        remaining: c.interval_hours === null ? null : c.interval_hours - used,
+        status: status(c, used),
+      };
+    })
+    // Most urgent first, date-only parts last
+    .sort((a, b) => (a.remaining ?? Infinity) - (b.remaining ?? Infinity) || a.name.localeCompare(b.name));
+
+  const next = parts.find((p) => p.remaining !== null);
+
+  return {
+    id: v.id,
+    name: v.name,
+    subtitle: [v.year, v.make, v.model].filter(Boolean).join(' '),
+    totalHours: v.rides.reduce((sum, r) => sum + r.hours, v.starting_hours),
+    status: next?.status ?? 'ok',
+    nextItem: next ? `${next.name} (${next.action})` : null,
+    hoursRemaining: next?.remaining ?? null,
+    percentUsed: next ? (next.used / next.interval_hours!) * 100 : 0,
+    costPerRide: null,
+    parts,
+    preRide: v.components.filter((c) => c.pre_ride).sort((a, b) => a.name.localeCompare(b.name)),
+    rides: [...v.rides].sort((a, b) => b.ridden_on.localeCompare(a.ridden_on)),
+    services: [...v.services].sort((a, b) => b.serviced_on.localeCompare(a.serviced_on)),
+  };
+}

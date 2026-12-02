@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -8,7 +9,8 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { VehicleSummary } from '@/lib/types';
-import StatusChip, { statusColor } from './StatusChip';
+import StatusChip from './StatusChip';
+import { STATUS_COLOR } from './statusColor';
 
 function remainingLabel(h: number | null) {
   if (h === null) return '';
@@ -48,7 +50,7 @@ export default function VehicleCard({ vehicle: v }: { vehicle: VehicleSummary })
               <LinearProgress
                 variant="determinate"
                 value={Math.min(100, v.percentUsed)}
-                color={statusColor(v.status)}
+                color={STATUS_COLOR[v.status]}
               />
             </>
           )}

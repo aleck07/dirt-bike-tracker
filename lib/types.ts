@@ -4,18 +4,14 @@ export type { ComponentAction, ComponentCategory, Condition };
 
 export type MaintenanceStatus = 'ok' | 'due_soon' | 'overdue';
 
-/** Row shapes as returned by Supabase (snake_case, matching 001_init.sql). */
-/** Schedule fields shared by template rows and per-vehicle components. One row is one task. */
+// One row is one task, e.g. "inspect engine oil"
 interface ScheduleFields {
   name: string;
   category: ComponentCategory;
   action: ComponentAction;
-  /** Null for date-only items (coolant, brake fluid). At least one interval is set. */
   interval_hours: number | null;
   interval_months: number | null;
-  /** Also due once after the first break-in ride. */
   at_break_in: boolean;
-  /** Part of the grouped pre-ride checklist, not flagged on its own. */
   pre_ride: boolean;
   notes: string | null;
 }
@@ -79,7 +75,6 @@ export interface Service {
   created_at: string;
 }
 
-/** What a VehicleCard needs: one vehicle plus its most urgent component. */
 export interface VehicleSummary {
   id: string;
   name: string;
@@ -87,9 +82,20 @@ export interface VehicleSummary {
   totalHours: number;
   status: MaintenanceStatus;
   nextItem: string | null;
-  /** Adjusted hours left before the next item is due. Negative means overdue. */
   hoursRemaining: number | null;
-  /** 0–100, how far through the next item's interval. */
   percentUsed: number;
   costPerRide: number | null;
+}
+
+export interface PartStatus extends Component {
+  used: number;
+  remaining: number | null;
+  status: MaintenanceStatus;
+}
+
+export interface VehicleDetail extends VehicleSummary {
+  parts: PartStatus[];
+  preRide: Component[];
+  rides: Ride[];
+  services: Service[];
 }

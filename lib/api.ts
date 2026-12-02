@@ -3,7 +3,6 @@ import { createClient } from './supabase/server';
 
 type Authed = { supabase: Awaited<ReturnType<typeof createClient>>; userId: string };
 
-/** Returns the Supabase client and user id, or a 401 Response. */
 export async function requireUser(): Promise<Authed | Response> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -12,7 +11,6 @@ export async function requireUser(): Promise<Authed | Response> {
   return { supabase, userId };
 }
 
-/** Parses input with a zod schema, or returns a 400 Response listing the issues. */
 export function parse<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> | Response {
   const result = schema.safeParse(input);
   if (!result.success) {
@@ -21,7 +19,6 @@ export function parse<S extends z.ZodType>(schema: S, input: unknown): z.infer<S
   return result.data;
 }
 
-/** Reads a JSON body, treating a malformed body as undefined (which then fails validation). */
 export async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json();

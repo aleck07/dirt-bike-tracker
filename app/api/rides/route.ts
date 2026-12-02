@@ -1,7 +1,6 @@
-import { notImplemented, parse, readJson, requireUser } from '@/lib/api';
+import { parse, readJson, requireUser } from '@/lib/api';
 import { rideCreate } from '@/lib/validators';
 
-/** POST /api/rides: log a ride. Wear is derived from it with condition multipliers (lib/maintenance). */
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
@@ -9,8 +8,25 @@ export async function POST(request: Request) {
   const body = parse(rideCreate, await readJson(request));
   if (body instanceof Response) return body;
 
-  // TODO: insert into rides (vehicle_id, user_id, ridden_on, hours, conditions, notes).
-  // RLS + the vehicle FK reject vehicles the user doesn't own. Return 201 with the ride
-  // and each component's new status, so the UI can flag anything now due.
-  return notImplemented('log ride');
+  const { data, error } = await auth.supabase
+    .from('rides')
+    .insert({
+      vehicle_id: body.vehicleId,
+      user_id: auth.userId,
+      ridden_on: body.riddenOn,
+      hours: body.hours,
+      conditions: body.conditions,
+      notes: body.notes,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    // Row level security rejects bikes the user doesn't own
+    if (error.code === '42501') return Response.json({ error: 'Vehicle not found' }, { status: 404 });
+    console.error(error);
+    return Response.json({ error: 'Could not save the ride' }, { status: 500 });
+  }
+
+  return Response.json(data, { status: 201 });
 }

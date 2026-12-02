@@ -14,13 +14,11 @@ export const metadata: Metadata = { title: 'Season forecast · RevLog' };
 async function Forecast() {
   const supabase = await createClient();
   void supabase;
-  // TODO: pick a vehicle, call forecast() (GET /api/vehicles/:id/forecast?hours=)
-  // and show services due across the season, part costs, cost per ride/hour.
+  // TODO: load real data
   return (
     <Card>
       <CardContent>
         <Typography variant="h2" sx={{ mb: 2 }}>Planned riding</Typography>
-        {/* TODO: client component that drives ?hours= */}
         <TextField label="Planned hours this season" type="number" defaultValue={70} sx={{ mb: 3, maxWidth: 260 }} />
         <EmptyState title="Add a vehicle to see its forecast" />
       </CardContent>

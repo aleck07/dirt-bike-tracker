@@ -1,7 +1,7 @@
 -- Richer maintenance schedules (action type, calendar intervals, break-in and
 -- pre-ride items) and the 2025 Honda CRF250R template from its owner's manual.
 
--- ── Categories ──────────────────────────────────────────────────────────────
+-- Categories
 
 -- Kept in sync with ComponentCategory in lib/validators.ts.
 alter domain public.component_category drop constraint component_category_check;
@@ -15,7 +15,7 @@ alter domain public.component_category add constraint component_category_check c
 create domain public.component_action as text
   constraint component_action_check check (value in ('replace', 'clean', 'lubricate', 'inspect'));
 
--- ── Schedule columns ────────────────────────────────────────────────────────
+-- Schedule columns
 
 -- One row is one task: "Engine oil / inspect" and "Engine oil / replace" are separate.
 alter table public.template_components
@@ -47,7 +47,7 @@ alter table public.vehicle_templates
   drop constraint vehicle_templates_make_model_key,
   add constraint vehicle_templates_make_model_year_key unique nulls not distinct (make, model, year);
 
--- ── Fix actions on the generic templates ────────────────────────────────────
+-- Fix actions on the generic templates
 
 update public.template_components tc
 set action = v.action
@@ -58,7 +58,7 @@ from public.vehicle_templates t, (values
 ) as v(name, action)
 where tc.template_id = t.id and t.make = 'Generic' and tc.name = v.name;
 
--- ── Honda CRF250R 2025 ──────────────────────────────────────────────────────
+-- Honda CRF250R 2025
 -- Owner's manual maintenance schedule, pp. 36-38, CRF250R column (1 race ≈ 2.5 h).
 -- Excludes RWE-only (clutch fluid) and RX-only (side stand) items.
 

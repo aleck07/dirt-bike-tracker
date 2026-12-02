@@ -1,6 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr';
 
-/** Supabase client for Client Components (login form, sign out). */
 export function createClient() {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
