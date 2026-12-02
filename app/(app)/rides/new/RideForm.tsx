@@ -11,25 +11,29 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import DeleteButton from '@/app/components/DeleteButton';
 import LinkButton from '@/app/components/LinkButton';
 import { useNow } from '@/app/components/useNow';
+import type { Ride } from '@/lib/types';
 import { Condition } from '@/lib/validators';
 
 export default function RideForm({
   vehicles,
   initialVehicleId,
+  ride,
 }: {
   vehicles: { id: string; name: string }[];
   initialVehicleId: string;
+  ride?: Ride;
 }) {
   const router = useRouter();
   const now = useNow();
   const [vehicleId, setVehicleId] = useState(initialVehicleId);
-  const [pickedDate, setPickedDate] = useState<string | null>(null);
-  const [pickedTime, setPickedTime] = useState<string | null>(null);
-  const [hours, setHours] = useState('');
-  const [conditions, setConditions] = useState<Condition[]>(['trail']);
-  const [notes, setNotes] = useState('');
+  const [pickedDate, setPickedDate] = useState<string | null>(ride?.ridden_on ?? null);
+  const [pickedTime, setPickedTime] = useState<string | null>(ride?.ridden_time.slice(0, 5) ?? null);
+  const [hours, setHours] = useState(ride ? String(ride.hours) : '');
+  const [conditions, setConditions] = useState<Condition[]>(ride?.conditions ?? ['trail']);
+  const [notes, setNotes] = useState(ride?.notes ?? '');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,8 +52,8 @@ export default function RideForm({
     setPending(true);
     setError(null);
 
-    const res = await fetch('/api/rides', {
-      method: 'POST',
+    const res = await fetch(ride ? `/api/rides/${ride.id}` : '/api/rides', {
+      method: ride ? 'PATCH' : 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         vehicleId,
@@ -57,7 +61,7 @@ export default function RideForm({
         riddenTime: time,
         hours: Number(hours),
         conditions,
-        notes: notes.trim() || undefined,
+        notes: notes.trim() || (ride ? null : undefined),
       }),
     }).catch(() => null);
 
@@ -68,11 +72,13 @@ export default function RideForm({
       return;
     }
 
-    setPickedDate(null);
-    setPickedTime(null);
-    setHours('');
-    setConditions(['trail']);
-    setNotes('');
+    if (!ride) {
+      setPickedDate(null);
+      setPickedTime(null);
+      setHours('');
+      setConditions(['trail']);
+      setNotes('');
+    }
     router.push(`/vehicles/${vehicleId}`);
     router.refresh();
   }
@@ -148,11 +154,21 @@ export default function RideForm({
             onChange={(e) => setNotes(e.target.value)}
           />
           <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-            <LinkButton href="/garage" variant="outlined">
+            {ride && (
+              <Box sx={{ mr: 'auto !important' }}>
+                <DeleteButton
+                  url={`/api/rides/${ride.id}`}
+                  label="Delete ride"
+                  warning="Its hours come off every part on this bike."
+                  redirectTo={`/vehicles/${ride.vehicle_id}`}
+                />
+              </Box>
+            )}
+            <LinkButton href={ride ? `/vehicles/${ride.vehicle_id}` : '/garage'} variant="outlined">
               Cancel
             </LinkButton>
             <Button type="submit" variant="contained" loading={pending}>
-              Log ride
+              {ride ? 'Save' : 'Log ride'}
             </Button>
           </Stack>
         </Stack>

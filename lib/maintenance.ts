@@ -20,26 +20,36 @@ export function adjustedHours(ride: Pick<Ride, 'hours' | 'conditions'>, category
 // Sortable "date time" key
 export const when = (date: string, time: string) => `${date} ${time.slice(0, 5)}`;
 
+// When this task was last reset, oldest first
+function resetTimes(component: Component, components: Component[], services: Service[]) {
+  // A new part also resets the other tasks on it, e.g. replacing the chain resets lubricating it
+  const resetBy = components
+    .filter((c) => c.id === component.id || (c.name === component.name && c.action === 'replace'))
+    .map((c) => c.id);
+
+  return services
+    .filter((s) => resetBy.includes(s.component_id))
+    .map((s) => when(s.serviced_on, s.serviced_time))
+    .sort();
+}
+
+// Wear from rides after `from`, up to and including `to`
+function wearBetween(category: ComponentCategory, rides: Ride[], from = '', to?: string) {
+  return rides
+    .filter((r) => {
+      const at = when(r.ridden_on, r.ridden_time);
+      return at > from && (!to || at <= to);
+    })
+    .reduce((sum, r) => sum + adjustedHours(r, category), 0);
+}
+
 export function hoursSinceService(
   component: Component,
   components: Component[],
   rides: Ride[],
   services: Service[],
 ): number {
-  // A new part also resets the other tasks on it, e.g. replacing the chain resets lubricating it
-  const resetBy = components
-    .filter((c) => c.id === component.id || (c.name === component.name && c.action === 'replace'))
-    .map((c) => c.id);
-
-  const lastService = services
-    .filter((s) => resetBy.includes(s.component_id))
-    .map((s) => when(s.serviced_on, s.serviced_time))
-    .sort()
-    .at(-1);
-
-  return rides
-    .filter((r) => !lastService || when(r.ridden_on, r.ridden_time) > lastService)
-    .reduce((sum, r) => sum + adjustedHours(r, component.category), 0);
+  return wearBetween(component.category, rides, resetTimes(component, components, services).at(-1));
 }
 
 // TODO: date intervals and break-in items
@@ -50,10 +60,20 @@ export function status(component: Pick<Component, 'interval_hours'>, used: numbe
   return remaining <= DUE_SOON_HOURS ? 'due_soon' : 'ok';
 }
 
-// Average hours between services, once a part has been serviced twice
-export function measuredLife(component: Component, rides: Ride[], services: Service[]): number | null {
-  void component; void rides; void services;
-  throw new Error('TODO: measuredLife');
+// Average wear between services, once a part has been serviced twice with riding in between
+export function measuredLife(
+  component: Component,
+  components: Component[],
+  rides: Ride[],
+  services: Service[],
+): number | null {
+  const times = resetTimes(component, components, services);
+  const lives = times
+    .slice(1)
+    .map((to, i) => wearBetween(component.category, rides, times[i], to))
+    .filter((hours) => hours > 0);
+
+  return lives.length > 0 ? lives.reduce((a, b) => a + b, 0) / lives.length : null;
 }
 
 export interface ForecastItem {

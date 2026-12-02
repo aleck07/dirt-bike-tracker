@@ -89,6 +89,8 @@ export interface VehicleSummary {
   costPerRide: number | null;
 }
 
+export type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; services: Service[] };
+
 export interface PartStatus extends Component {
   used: number;
   remaining: number | null;

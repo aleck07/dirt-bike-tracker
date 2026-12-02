@@ -2,14 +2,16 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import DeleteButton from '@/app/components/DeleteButton';
 import LinkButton from '@/app/components/LinkButton';
-import type { VehicleTemplate } from '@/lib/types';
+import type { Vehicle, VehicleTemplate } from '@/lib/types';
 
 const empty = {
   templateId: '',
@@ -22,15 +24,26 @@ const empty = {
   startingHours: '',
 };
 
-const optionalNumber = (value: string) => (value === '' ? undefined : Number(value));
-
 function templateLabel(t: VehicleTemplate) {
   return [t.year, t.make, t.model].filter(Boolean).join(' ');
 }
 
-export default function VehicleForm({ templates }: { templates: VehicleTemplate[] }) {
+function fromVehicle(v: Vehicle): typeof empty {
+  return {
+    templateId: '',
+    name: v.name,
+    make: v.make,
+    model: v.model,
+    year: v.year?.toString() ?? '',
+    stroke: String(v.stroke),
+    displacementCc: v.displacement_cc?.toString() ?? '',
+    startingHours: String(v.starting_hours),
+  };
+}
+
+export default function VehicleForm({ templates = [], vehicle }: { templates?: VehicleTemplate[]; vehicle?: Vehicle }) {
   const router = useRouter();
-  const [values, setValues] = useState(empty);
+  const [values, setValues] = useState(vehicle ? fromVehicle(vehicle) : empty);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,8 +76,12 @@ export default function VehicleForm({ templates }: { templates: VehicleTemplate[
     setPending(true);
     setError(null);
 
-    const res = await fetch('/api/vehicles', {
-      method: 'POST',
+    // When editing, null clears a field
+    const blank = vehicle ? null : undefined;
+    const optionalNumber = (value: string) => (value === '' ? blank : Number(value));
+
+    const res = await fetch(vehicle ? `/api/vehicles/${vehicle.id}` : '/api/vehicles', {
+      method: vehicle ? 'PATCH' : 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         templateId: values.templateId || undefined,
@@ -74,7 +91,7 @@ export default function VehicleForm({ templates }: { templates: VehicleTemplate[
         year: optionalNumber(values.year),
         stroke: Number(values.stroke),
         displacementCc: optionalNumber(values.displacementCc),
-        startingHours: optionalNumber(values.startingHours),
+        startingHours: Number(values.startingHours),
       }),
     }).catch(() => null);
 
@@ -85,8 +102,8 @@ export default function VehicleForm({ templates }: { templates: VehicleTemplate[
       return;
     }
 
-    setValues(empty);
-    router.push('/garage');
+    if (!vehicle) setValues(empty);
+    router.push(vehicle ? `/vehicles/${vehicle.id}` : '/garage');
     router.refresh();
   }
 
@@ -95,20 +112,22 @@ export default function VehicleForm({ templates }: { templates: VehicleTemplate[
       <CardContent>
         <Stack component="form" spacing={2} onSubmit={onSubmit}>
           {error && <Alert severity="error">{error}</Alert>}
-          <TextField
-            select
-            label="Template"
-            value={values.templateId}
-            onChange={(e) => pickTemplate(e.target.value)}
-            helperText="Copies the parts and service intervals. You can change them later."
-          >
-            <MenuItem value="">No template</MenuItem>
-            {templates.map((t) => (
-              <MenuItem key={t.id} value={t.id}>
-                {templateLabel(t)}
-              </MenuItem>
-            ))}
-          </TextField>
+          {!vehicle && (
+            <TextField
+              select
+              label="Template"
+              value={values.templateId}
+              onChange={(e) => pickTemplate(e.target.value)}
+              helperText="Copies the parts and service intervals. You can change them later."
+            >
+              <MenuItem value="">No template</MenuItem>
+              {templates.map((t) => (
+                <MenuItem key={t.id} value={t.id}>
+                  {templateLabel(t)}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField label="Nickname" required slotProps={{ htmlInput: { maxLength: 80 } }} {...field('name')} />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField label="Make" required fullWidth {...field('make')} />
@@ -142,11 +161,21 @@ export default function VehicleForm({ templates }: { templates: VehicleTemplate[
             {...field('startingHours')}
           />
           <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-            <LinkButton href="/garage" variant="outlined">
+            {vehicle && (
+              <Box sx={{ mr: 'auto !important' }}>
+                <DeleteButton
+                  url={`/api/vehicles/${vehicle.id}`}
+                  label="Delete bike"
+                  warning={`This permanently removes ${vehicle.name} with all its parts, rides and services.`}
+                  redirectTo="/garage"
+                />
+              </Box>
+            )}
+            <LinkButton href={vehicle ? `/vehicles/${vehicle.id}` : '/garage'} variant="outlined">
               Cancel
             </LinkButton>
             <Button type="submit" variant="contained" loading={pending}>
-              Add vehicle
+              {vehicle ? 'Save' : 'Add vehicle'}
             </Button>
           </Stack>
         </Stack>

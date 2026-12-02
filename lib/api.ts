@@ -27,6 +27,24 @@ export async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+// Turns the result of a single-row query into a response
+export function rowResponse({ data, error }: { data: unknown; error: { code: string } | null }, name: string) {
+  // 42501 is row level security rejecting a bike or part the user doesn't own
+  if (error?.code === '42501' || (!error && !data)) {
+    return Response.json({ error: `${name} not found` }, { status: 404 });
+  }
+  if (error) {
+    console.error(error);
+    return Response.json({ error: `Could not save the ${name.toLowerCase()}` }, { status: 500 });
+  }
+  return Response.json(data);
+}
+
+export function deletedResponse(result: { data: unknown; error: { code: string } | null }, name: string) {
+  if (result.error || !result.data) return rowResponse(result, name);
+  return new Response(null, { status: 204 });
+}
+
 export function notImplemented(todo: string) {
   return Response.json({ error: 'Not implemented', todo }, { status: 501 });
 }

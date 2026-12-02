@@ -30,30 +30,60 @@ const timeOfDay = z.iso.time({ precision: -1 });
 const hours = z.number().nonnegative().max(100_000);
 const money = z.number().nonnegative().max(1_000_000);
 
+const text = (max: number) => z.string().trim().min(1).max(max);
+const year = z.number().int().min(1950).max(2100);
+const stroke = z.union([z.literal(2), z.literal(4)]);
+const displacement = z.number().int().positive().max(2000);
+const rideHours = hours.positive().max(24);
+const conditions = z.array(Condition).min(1);
+const notes = z.string().max(1000);
+
 export const vehicleCreate = z.object({
-  name: z.string().trim().min(1).max(80),
-  make: z.string().trim().min(1).max(60),
-  model: z.string().trim().min(1).max(60),
-  year: z.number().int().min(1950).max(2100).optional(),
-  stroke: z.union([z.literal(2), z.literal(4)]),
-  displacementCc: z.number().int().positive().max(2000).optional(),
+  name: text(80),
+  make: text(60),
+  model: text(60),
+  year: year.optional(),
+  stroke,
+  displacementCc: displacement.optional(),
   startingHours: hours.default(0),
   templateId: uuid.optional(),
 });
 export type VehicleCreate = z.infer<typeof vehicleCreate>;
 
-export const vehicleUpdate = vehicleCreate.omit({ templateId: true }).partial();
+// Update schemas have no defaults, so leaving a field out never overwrites it. Null clears it.
+export const vehicleUpdate = z
+  .object({
+    name: text(80),
+    make: text(60),
+    model: text(60),
+    year: year.nullable(),
+    stroke,
+    displacementCc: displacement.nullable(),
+    startingHours: hours,
+  })
+  .partial();
 export type VehicleUpdate = z.infer<typeof vehicleUpdate>;
 
 export const rideCreate = z.object({
   vehicleId: uuid,
   riddenOn: isoDate,
   riddenTime: timeOfDay,
-  hours: hours.positive().max(24),
-  conditions: z.array(Condition).min(1).default(['trail']),
-  notes: z.string().max(1000).optional(),
+  hours: rideHours,
+  conditions: conditions.default(['trail']),
+  notes: notes.optional(),
 });
 export type RideCreate = z.infer<typeof rideCreate>;
+
+export const rideUpdate = z
+  .object({
+    vehicleId: uuid,
+    riddenOn: isoDate,
+    riddenTime: timeOfDay,
+    hours: rideHours,
+    conditions,
+    notes: notes.nullable(),
+  })
+  .partial();
 
 export const ridesQuery = z.object({
   condition: Condition.optional(),
@@ -70,6 +100,25 @@ export const serviceCreate = z.object({
   notes: z.string().max(1000).optional(),
 });
 export type ServiceCreate = z.infer<typeof serviceCreate>;
+
+export const serviceUpdate = z
+  .object({
+    componentId: uuid,
+    servicedOn: isoDate,
+    servicedTime: timeOfDay,
+    vehicleHours: hours,
+    cost: money.nullable(),
+    notes: notes.nullable(),
+  })
+  .partial();
+
+export const componentUpdate = z
+  .object({
+    intervalHours: z.number().positive().max(99_999).nullable(),
+    intervalMonths: z.number().int().positive().max(600).nullable(),
+    cost: money.nullable(),
+  })
+  .partial();
 
 export const forecastQuery = z.object({
   hours: z.coerce.number().positive().max(2000).default(70),

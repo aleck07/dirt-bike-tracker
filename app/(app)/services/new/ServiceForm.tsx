@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -9,9 +10,10 @@ import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import DeleteButton from '@/app/components/DeleteButton';
 import LinkButton from '@/app/components/LinkButton';
 import { useNow } from '@/app/components/useNow';
-import type { Component } from '@/lib/types';
+import type { Component, Service } from '@/lib/types';
 
 type Part = Pick<Component, 'id' | 'name' | 'action' | 'cost'>;
 
@@ -21,21 +23,23 @@ export default function ServiceForm({
   totalHours,
   parts,
   initialPartId,
+  service,
 }: {
   vehicleId: string;
   vehicleName: string;
   totalHours: number;
   parts: Part[];
   initialPartId: string;
+  service?: Service;
 }) {
   const router = useRouter();
   const now = useNow();
   const [partId, setPartId] = useState(initialPartId);
-  const [pickedDate, setPickedDate] = useState<string | null>(null);
-  const [pickedTime, setPickedTime] = useState<string | null>(null);
-  const [hours, setHours] = useState(totalHours.toFixed(1));
-  const [cost, setCost] = useState('');
-  const [notes, setNotes] = useState('');
+  const [pickedDate, setPickedDate] = useState<string | null>(service?.serviced_on ?? null);
+  const [pickedTime, setPickedTime] = useState<string | null>(service?.serviced_time.slice(0, 5) ?? null);
+  const [hours, setHours] = useState(service ? String(service.vehicle_hours) : totalHours.toFixed(1));
+  const [cost, setCost] = useState(service?.cost?.toString() ?? '');
+  const [notes, setNotes] = useState(service?.notes ?? '');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,16 +52,16 @@ export default function ServiceForm({
     setPending(true);
     setError(null);
 
-    const res = await fetch('/api/services', {
-      method: 'POST',
+    const res = await fetch(service ? `/api/services/${service.id}` : '/api/services', {
+      method: service ? 'PATCH' : 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         componentId: partId,
         servicedOn: date,
         servicedTime: time,
         vehicleHours: Number(hours),
-        cost: cost === '' ? undefined : Number(cost),
-        notes: notes.trim() || undefined,
+        cost: cost === '' ? (service ? null : undefined) : Number(cost),
+        notes: notes.trim() || (service ? null : undefined),
       }),
     }).catch(() => null);
 
@@ -68,10 +72,12 @@ export default function ServiceForm({
       return;
     }
 
-    setPickedDate(null);
-    setPickedTime(null);
-    setCost('');
-    setNotes('');
+    if (!service) {
+      setPickedDate(null);
+      setPickedTime(null);
+      setCost('');
+      setNotes('');
+    }
     router.push(`/vehicles/${vehicleId}`);
     router.refresh();
   }
@@ -121,7 +127,7 @@ export default function ServiceForm({
           <TextField
             label="Cost"
             type="number"
-            helperText={usualCost == null ? 'Optional' : `Leave blank to use $${usualCost.toFixed(2)}`}
+            helperText={service || usualCost == null ? 'Optional' : `Leave blank to use $${usualCost.toFixed(2)}`}
             slotProps={{
               input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
               htmlInput: { min: 0, step: 0.01, inputMode: 'decimal' },
@@ -138,11 +144,21 @@ export default function ServiceForm({
             onChange={(e) => setNotes(e.target.value)}
           />
           <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
+            {service && (
+              <Box sx={{ mr: 'auto !important' }}>
+                <DeleteButton
+                  url={`/api/services/${service.id}`}
+                  label="Delete service"
+                  warning="The part goes back to counting hours from the service before this one."
+                  redirectTo={`/vehicles/${vehicleId}`}
+                />
+              </Box>
+            )}
             <LinkButton href={`/vehicles/${vehicleId}`} variant="outlined">
               Cancel
             </LinkButton>
             <Button type="submit" variant="contained" loading={pending}>
-              Log service
+              {service ? 'Save' : 'Log service'}
             </Button>
           </Stack>
         </Stack>

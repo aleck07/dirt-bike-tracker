@@ -8,6 +8,7 @@ import Divider from '@mui/material/Divider';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { money } from '@/lib/format';
 import type { VehicleSummary } from '@/lib/types';
 import StatusChip from './StatusChip';
 import { STATUS_COLOR } from './statusColor';
@@ -56,7 +57,7 @@ export default function VehicleCard({ vehicle: v }: { vehicle: VehicleSummary })
           )}
           <Divider sx={{ my: 2 }} />
           <Typography variant="body2" color="text.secondary">
-            Cost / ride <b>{v.costPerRide === null ? 'n/a' : `$${v.costPerRide.toFixed(2)}`}</b>
+            Cost / ride <b>{money(v.costPerRide)}</b>
           </Typography>
         </CardContent>
       </CardActionArea>

@@ -1,21 +1,29 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { hoursSinceService, status, when } from './maintenance';
-import type { Component, Ride, Service, Vehicle, VehicleDetail, VehicleSummary } from './types';
-
-type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; services: Service[] };
+import { vehicleStats } from './stats';
+import type { VehicleDetail, VehicleRow, VehicleSummary } from './types';
 
 const SELECT = '*, components(*), rides(*), services(*)';
 
-export async function getGarage(supabase: SupabaseClient): Promise<VehicleSummary[]> {
+export async function getVehicleRows(supabase: SupabaseClient): Promise<VehicleRow[]> {
   const { data, error } = await supabase.from('vehicles').select(SELECT).order('created_at');
   if (error) throw error;
-  return (data as VehicleRow[]).map((v) => toDetail(v));
+  return data as VehicleRow[];
+}
+
+export async function getVehicleRow(supabase: SupabaseClient, id: string): Promise<VehicleRow | null> {
+  const { data, error } = await supabase.from('vehicles').select(SELECT).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as VehicleRow | null;
+}
+
+export async function getGarage(supabase: SupabaseClient): Promise<VehicleSummary[]> {
+  return (await getVehicleRows(supabase)).map(toDetail);
 }
 
 export async function getVehicle(supabase: SupabaseClient, id: string): Promise<VehicleDetail | null> {
-  const { data, error } = await supabase.from('vehicles').select(SELECT).eq('id', id).maybeSingle();
-  if (error) throw error;
-  return data && toDetail(data as VehicleRow);
+  const row = await getVehicleRow(supabase, id);
+  return row && toDetail(row);
 }
 
 export function toDetail(v: VehicleRow): VehicleDetail {
@@ -44,7 +52,7 @@ export function toDetail(v: VehicleRow): VehicleDetail {
     nextItem: next ? `${next.name} (${next.action})` : null,
     hoursRemaining: next?.remaining ?? null,
     percentUsed: next ? (next.used / next.interval_hours!) * 100 : 0,
-    costPerRide: null,
+    costPerRide: vehicleStats(v).costPerRide,
     parts,
     preRide: v.components.filter((c) => c.pre_ride).sort((a, b) => a.name.localeCompare(b.name)),
     rides: [...v.rides].sort((a, b) => when(b.ridden_on, b.ridden_time).localeCompare(when(a.ridden_on, a.ridden_time))),

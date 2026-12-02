@@ -26,7 +26,8 @@ function intervalLabel(p: PartStatus) {
     p.interval_hours !== null && `${p.interval_hours} h`,
     p.interval_months !== null && `${p.interval_months} months`,
   ].filter(Boolean);
-  return `${capitalize(p.action)} every ${limits.join(' or ')}`;
+  const price = p.cost === null ? '' : ` · $${p.cost.toFixed(2)}`;
+  return `${capitalize(p.action)} every ${limits.join(' or ')}${price}`;
 }
 
 function PartRow({ part }: { part: PartStatus }) {
@@ -90,7 +91,20 @@ function ServiceHistory({ vehicle }: { vehicle: VehicleDetail }) {
         <Typography variant="h2">Service history</Typography>
         <List>
           {vehicle.services.map((s) => (
-            <ListItem key={s.id} disableGutters divider>
+            <ListItem
+              key={s.id}
+              disableGutters
+              divider
+              secondaryAction={
+                <LinkButton
+                  href={`/services/${s.id}/edit`}
+                  size="small"
+                  aria-label={`Edit service: ${partName(s.component_id)} on ${s.serviced_on}`}
+                >
+                  Edit
+                </LinkButton>
+              }
+            >
               <ListItemText
                 primary={partName(s.component_id)}
                 secondary={[when(s.serviced_on, s.serviced_time), `${s.vehicle_hours} h`, s.cost !== null && `$${s.cost.toFixed(2)}`, s.notes]
@@ -118,16 +132,28 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
         title={vehicle.name}
         subtitle={`${vehicle.subtitle} · ${vehicle.totalHours.toFixed(1)} h`}
         actions={
-          <LinkButton href={`/rides/new?vehicle=${vehicle.id}`} variant="contained">
-            Log ride
-          </LinkButton>
+          <>
+            <LinkButton href={`/vehicles/${vehicle.id}/edit`} variant="outlined">
+              Edit bike
+            </LinkButton>
+            <LinkButton href={`/rides/new?vehicle=${vehicle.id}`} variant="contained">
+              Log ride
+            </LinkButton>
+          </>
         }
       />
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 7 }}>
           <Card>
             <CardContent>
-              <Typography variant="h2">Parts</Typography>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant="h2">Parts</Typography>
+                {vehicle.parts.length > 0 && (
+                  <LinkButton href={`/vehicles/${vehicle.id}/parts`} size="small">
+                    Edit intervals and prices
+                  </LinkButton>
+                )}
+              </Stack>
               {vehicle.parts.length === 0 ? (
                 <Typography color="text.secondary" sx={{ mt: 2 }}>
                   No parts. Bikes added without a template start empty.
@@ -153,7 +179,16 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
                   <Typography variant="h2">Rides</Typography>
                   <List>
                     {vehicle.rides.map((r) => (
-                      <ListItem key={r.id} disableGutters divider>
+                      <ListItem
+                        key={r.id}
+                        disableGutters
+                        divider
+                        secondaryAction={
+                          <LinkButton href={`/rides/${r.id}/edit`} size="small" aria-label={`Edit ride on ${r.ridden_on}`}>
+                            Edit
+                          </LinkButton>
+                        }
+                      >
                         <ListItemText
                           primary={`${r.hours} h`}
                           secondary={[when(r.ridden_on, r.ridden_time), r.conditions.map(capitalize).join(', '), r.notes]
