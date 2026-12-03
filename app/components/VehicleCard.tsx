@@ -8,7 +8,7 @@ import Divider from '@mui/material/Divider';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { money, remainingLabel } from '@/lib/format';
+import { money } from '@/lib/format';
 import type { VehicleSummary } from '@/lib/types';
 import StatusChip from './StatusChip';
 import { STATUS_COLOR } from './statusColor';
@@ -40,7 +40,7 @@ export default function VehicleCard({ vehicle: v }: { vehicle: VehicleSummary })
               <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
                 <Typography variant="body2">Next: {v.nextItem}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {v.hoursRemaining !== null && remainingLabel(v.hoursRemaining)}
+                  {v.dueLabel}
                 </Typography>
               </Stack>
               <LinearProgress

@@ -9,7 +9,6 @@ import Typography from '@mui/material/Typography';
 import LinkButton from '@/app/components/LinkButton';
 import StatusChip from '@/app/components/StatusChip';
 import TextLink from '@/app/components/TextLink';
-import { remainingLabel } from '@/lib/format';
 import type { PartStatus, VehicleDetail } from '@/lib/types';
 
 export type AttentionItem = { part: PartStatus; vehicle: VehicleDetail };
@@ -56,7 +55,7 @@ export default function NeedsAttention({ items }: { items: AttentionItem[] }) {
                   <TableCell sx={wideOnly}>
                     <StatusChip status={part.status} />
                   </TableCell>
-                  <TableCell sx={cell}>{remainingLabel(part.remaining!)}</TableCell>
+                  <TableCell sx={cell}>{part.dueLabel}</TableCell>
                   <TableCell sx={cell} align="right">
                     <LinkButton
                       href={`/services/new?vehicle=${vehicle.id}&part=${part.id}`}

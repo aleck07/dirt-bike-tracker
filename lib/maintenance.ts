@@ -75,7 +75,8 @@ export function hoursSinceService(
   return wearBetween(component.category, rides, reset);
 }
 
-// TODO: date intervals and break-in items
+export const DUE_SOON_DAYS = 14;
+
 export function status(intervalHours: number | null, used: number): MaintenanceStatus {
   if (intervalHours === null) return 'ok';
   const remaining = intervalHours - used;
@@ -107,6 +108,51 @@ export function effectiveInterval(component: Component, components: Component[],
   return rated !== null && measured !== null && measured < rated
     ? { intervalHours: measured, basis: 'measured' as const }
     : { intervalHours: rated, basis: 'rated' as const };
+}
+
+// Until a new bike's break-in task has been done once, it comes due at the break-in hours instead
+export function taskInterval(
+  component: Component,
+  components: Component[],
+  rides: Ride[],
+  services: Service[],
+  breakInHours: number | null,
+) {
+  const breakingIn =
+    breakInHours !== null &&
+    component.at_break_in &&
+    !component.initial_on &&
+    (component.interval_hours === null || breakInHours < component.interval_hours) &&
+    resetTimes(component, components, services).length === 0;
+  return breakingIn
+    ? { intervalHours: breakInHours, basis: 'break_in' as const }
+    : effectiveInterval(component, components, rides, services);
+}
+
+// Adds calendar months, staying inside the target month: 31 Jan + 1 is the end of February
+function addMonths(date: string, months: number) {
+  const [year, month, day] = date.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+// The month limit counts from the last time the task was done, or else from when it was added
+export function dateDue(
+  component: Component,
+  components: Component[],
+  services: Service[],
+  addedOn: string,
+  today: string,
+) {
+  if (component.interval_months == null) return null;
+  const reset = resetTimes(component, components, services).at(-1)?.at.slice(0, 10);
+  const since = [reset, component.initial_on].filter((d) => d != null).sort().at(-1) ?? addedOn;
+  const dueOn = addMonths(since, component.interval_months);
+  const daysLeft = daysBetween(today, dueOn);
+  const dateStatus: MaintenanceStatus = daysLeft <= 0 ? 'overdue' : daysLeft <= DUE_SOON_DAYS ? 'due_soon' : 'ok';
+  return { dueOn, daysLeft, elapsed: Math.max(0, daysBetween(since, today) / daysBetween(since, dueOn)), status: dateStatus };
 }
 
 export interface ForecastItem {
@@ -141,9 +187,9 @@ function wearFactor(category: ComponentCategory, rides: Ride[]) {
 }
 
 // Walks the tasks on one part through the season together, because a new part resets all of them
-function schedule(tasks: ForecastItem[], used: number[], plannedHours: number) {
+function schedule(tasks: ForecastItem[], used: number[], firstDue: number[], plannedHours: number) {
   const gap = (i: number) => tasks[i].intervalHours / tasks[i].wearFactor;
-  const next = tasks.map((t, i) => Math.max(0, t.intervalHours - used[i]) / t.wearFactor);
+  const next = tasks.map((t, i) => Math.max(0, firstDue[i] - used[i]) / t.wearFactor);
 
   for (let at = Math.min(...next); at <= plannedHours + EPSILON; at = Math.min(...next)) {
     const due = tasks.map((_, i) => i).filter((i) => next[i] <= at + EPSILON);
@@ -158,6 +204,7 @@ export function forecast(
   rides: Ride[],
   services: Service[],
   plannedHours: number,
+  breakInHours: number | null = null,
 ): Forecast {
   const tracked = components.filter((c) => !c.pre_ride && c.interval_hours !== null);
 
@@ -176,8 +223,9 @@ export function forecast(
       unitCost: c.cost,
       totalCost: 0,
     }));
-    tasks.forEach((t, i) => (t.dueNow = used[i] >= t.intervalHours - EPSILON));
-    schedule(tasks, used, plannedHours);
+    const firstDue = group.map((c) => taskInterval(c, components, rides, services, breakInHours).intervalHours!);
+    tasks.forEach((t, i) => (t.dueNow = used[i] >= firstDue[i] - EPSILON));
+    schedule(tasks, used, firstDue, plannedHours);
     return tasks
       .filter((t) => t.dueAtHours.length > 0)
       .map((t) => ({ ...t, totalCost: (t.unitCost ?? 0) * t.dueAtHours.length }));

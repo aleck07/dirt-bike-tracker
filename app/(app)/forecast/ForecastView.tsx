@@ -159,8 +159,8 @@ export default function ForecastView({ forecast, plan }: { forecast: Forecast; p
 
       <Typography variant="body2" color="text.secondary">
         Each task uses its rated interval, or your own average when that is shorter. Wear assumes you keep riding in the
-        same mix of conditions, and that hours are spread evenly across the season. Pre-ride checks and date-only tasks
-        are left out.
+        same mix of conditions, and that hours are spread evenly across the season. Pre-ride checks and month limits are
+        left out.
       </Typography>
     </Stack>
   );

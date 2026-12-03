@@ -11,7 +11,7 @@ import LinkButton from '@/app/components/LinkButton';
 import StatusChip from '@/app/components/StatusChip';
 import { STATUS_COLOR } from '@/app/components/statusColor';
 import { CATEGORY_GROUPS } from '@/lib/categories';
-import { label, money, remainingLabel } from '@/lib/format';
+import { daysLabel, label, money, remainingLabel } from '@/lib/format';
 import type { PartStatus } from '@/lib/types';
 
 const columns = {
@@ -37,11 +37,12 @@ function Figure({ name, children }: { name: string; children: React.ReactNode })
 }
 
 function TaskRow({ part }: { part: PartStatus }) {
-  const { remaining, intervalHours, measured } = part;
+  const { remaining, intervalHours, measured, dueOn, daysLeft } = part;
   const task = `${part.name} (${part.action})`;
-  const details = [part.interval_months !== null && `Every ${part.interval_months} months`, part.cost !== null && money(part.cost)]
-    .filter(Boolean)
-    .join(' · ');
+  const rated = [
+    part.interval_hours !== null && hours(part.interval_hours),
+    part.interval_months !== null && `${part.interval_months} mo`,
+  ].filter(Boolean);
 
   return (
     <Box sx={columns}>
@@ -49,9 +50,9 @@ function TaskRow({ part }: { part: PartStatus }) {
         <Typography variant="body2" sx={{ fontWeight: 500 }}>
           {label(part.action)}
         </Typography>
-        {details && (
+        {part.cost !== null && (
           <Typography variant="body2" color="text.secondary">
-            {details}
+            {money(part.cost)}
           </Typography>
         )}
         {part.notes && (
@@ -60,34 +61,34 @@ function TaskRow({ part }: { part: PartStatus }) {
           </Typography>
         )}
       </Box>
-      <Figure name="Rated">{part.interval_hours === null ? '—' : hours(part.interval_hours)}</Figure>
+      <Figure name="Rated">{rated.join(' / ')}</Figure>
       <Figure name="Your avg">
         <Box component="span" sx={{ fontWeight: 600 }}>
           {measured === null ? '—' : hours(measured)}
         </Box>
       </Figure>
       <Box sx={fullOnPhone}>
-        {remaining === null ? (
+        <LinearProgress
+          variant="determinate"
+          aria-label={`${task} wear`}
+          value={Math.min(100, part.percentUsed)}
+          color={STATUS_COLOR[part.status]}
+          sx={{ mt: 0.75, mb: 0.75 }}
+        />
+        {remaining !== null && (
           <Typography variant="body2" color="text.secondary">
-            Date reminders aren&apos;t tracked yet
+            {Number(part.used.toFixed(1))} / {hours(intervalHours!)}
+            {part.basis === 'measured' && ' (your avg)'}
+            {part.basis === 'break_in' && ' (break-in)'} · {remainingLabel(remaining)}
           </Typography>
-        ) : (
-          <>
-            <LinearProgress
-              variant="determinate"
-              aria-label={`${task} wear`}
-              value={Math.min(100, (part.used / intervalHours!) * 100)}
-              color={STATUS_COLOR[part.status]}
-              sx={{ mt: 0.75, mb: 0.75 }}
-            />
-            <Typography variant="body2" color="text.secondary">
-              {Number(part.used.toFixed(1))} / {hours(intervalHours!)}
-              {part.basis === 'measured' && ' (your avg)'} · {remainingLabel(remaining)}
-            </Typography>
-          </>
+        )}
+        {dueOn !== null && (
+          <Typography variant="body2" color="text.secondary">
+            By {dueOn} · {daysLabel(daysLeft!)}
+          </Typography>
         )}
         <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
-          {remaining !== null && <StatusChip status={part.status} />}
+          <StatusChip status={part.status} />
           <LinkButton
             href={`/services/new?vehicle=${part.vehicle_id}&part=${part.id}`}
             size="small"
@@ -134,7 +135,7 @@ export default function MaintenanceSchedule({ parts }: { parts: PartStatus[] }) 
       ) : (
         <>
           <Box aria-hidden sx={{ ...columns, display: { xs: 'none', sm: 'grid' } }}>
-            {['Task', 'Rated', 'Your avg', 'Hours since service'].map((heading) => (
+            {['Task', 'Rated', 'Your avg', 'Since service'].map((heading) => (
               <Typography key={heading} variant="overline">
                 {heading}
               </Typography>

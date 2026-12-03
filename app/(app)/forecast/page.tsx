@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack';
 import EmptyState from '@/app/components/EmptyState';
 import PageHeader from '@/app/components/PageHeader';
 import TextLink from '@/app/components/TextLink';
-import { getVehicleRows } from '@/lib/garage';
+import { breakInHours, getVehicleRows } from '@/lib/garage';
 import { forecast } from '@/lib/maintenance';
 import { createClient } from '@/lib/supabase/server';
 import ForecastControls from './ForecastControls';
@@ -32,7 +32,10 @@ async function SeasonForecast({ searchParams }: { searchParams: PageProps<'/fore
   return (
     <Stack spacing={2}>
       <ForecastControls key={JSON.stringify(plan)} vehicles={vehicles.map(({ id, name }) => ({ id, name }))} plan={plan} />
-      <ForecastView forecast={forecast(vehicle.components, vehicle.rides, vehicle.services, plan.hours)} plan={plan} />
+      <ForecastView
+        forecast={forecast(vehicle.components, vehicle.rides, vehicle.services, plan.hours, breakInHours(vehicle))}
+        plan={plan}
+      />
     </Stack>
   );
 }

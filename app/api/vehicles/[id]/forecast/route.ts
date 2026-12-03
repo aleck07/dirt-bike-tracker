@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { type NextRequest } from 'next/server';
 import { parse, requireUser } from '@/lib/api';
-import { getVehicleRow } from '@/lib/garage';
+import { breakInHours, getVehicleRow } from '@/lib/garage';
 import { forecast } from '@/lib/maintenance';
 import { savedPlan } from '@/lib/season';
 import { forecastQuery } from '@/lib/validators';
@@ -17,5 +17,5 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/api/vehicles
   const vehicle = await getVehicleRow(auth.supabase, id);
   if (!vehicle) return Response.json({ error: 'Vehicle not found' }, { status: 404 });
   const hours = query.hours ?? savedPlan(vehicle).hours;
-  return Response.json(forecast(vehicle.components, vehicle.rides, vehicle.services, hours));
+  return Response.json(forecast(vehicle.components, vehicle.rides, vehicle.services, hours, breakInHours(vehicle)));
 }

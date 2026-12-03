@@ -10,7 +10,7 @@ import StatCard from '@/app/components/StatCard';
 import VehicleCard from '@/app/components/VehicleCard';
 import EmptyState from '@/app/components/EmptyState';
 import { money } from '@/lib/format';
-import { getVehicleRows, toDetail } from '@/lib/garage';
+import { compareUrgency, getVehicleRows, toDetail } from '@/lib/garage';
 import { averageCostPerRide, sum, vehicleStats } from '@/lib/stats';
 import { createClient } from '@/lib/supabase/server';
 import NeedsAttention from './NeedsAttention';
@@ -28,7 +28,7 @@ async function Garage() {
   const stats = rows.map(vehicleStats);
   const attention = vehicles
     .flatMap((vehicle) => vehicle.parts.filter((p) => p.status !== 'ok').map((part) => ({ part, vehicle })))
-    .sort((a, b) => a.part.remaining! - b.part.remaining!);
+    .sort((a, b) => compareUrgency(a.part, b.part));
   const overdue = attention.filter((a) => a.part.status === 'overdue').length;
   const across = `Across ${vehicles.length} ${vehicles.length === 1 ? 'vehicle' : 'vehicles'}`;
 
