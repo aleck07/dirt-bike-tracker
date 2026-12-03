@@ -53,6 +53,9 @@ export interface Component extends ScheduleFields {
   vehicle_id: string;
   user_id: string;
   cost: number | null;
+  initial_hours: number | null;
+  initial_on: string | null;
+  initial_time: string | null;
 }
 
 export interface Ride {

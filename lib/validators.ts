@@ -118,10 +118,34 @@ export const serviceUpdate = z
   })
   .partial();
 
+const intervalHours = z.number().positive().max(99_999);
+const intervalMonths = z.number().int().positive().max(600);
+
+export const componentCreate = z
+  .object({
+    vehicleId: uuid,
+    name: text(80),
+    category: ComponentCategory,
+    action: ComponentAction,
+    intervalHours: intervalHours.optional(),
+    intervalMonths: intervalMonths.optional(),
+    cost: money.optional(),
+    notes: notes.optional(),
+    initialHours: hours.optional(),
+    initialOn: isoDate.optional(),
+    initialTime: timeOfDay.optional(),
+  })
+  .refine((c) => c.initialHours === undefined || (c.initialOn !== undefined && c.initialTime !== undefined), {
+    message: 'Hours already on a part need a date and time',
+  })
+  .refine((c) => c.intervalHours !== undefined || c.intervalMonths !== undefined, {
+    message: 'A part needs an interval in hours or months',
+  });
+
 export const componentUpdate = z
   .object({
-    intervalHours: z.number().positive().max(99_999).nullable(),
-    intervalMonths: z.number().int().positive().max(600).nullable(),
+    intervalHours: intervalHours.nullable(),
+    intervalMonths: intervalMonths.nullable(),
     cost: money.nullable(),
   })
   .partial();

@@ -10,10 +10,13 @@ import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import DeleteButton from '@/app/components/DeleteButton';
 import LinkButton from '@/app/components/LinkButton';
 import type { Component } from '@/lib/types';
 
-type Part = Pick<Component, 'id' | 'name' | 'action' | 'interval_hours' | 'interval_months' | 'cost'>;
+type Part = Pick<Component, 'id' | 'name' | 'action' | 'interval_hours' | 'interval_months' | 'cost'> & {
+  serviceCount: number;
+};
 type Values = { hours: string; months: string; cost: string };
 
 const toValues = (p: Part): Values => ({
@@ -38,6 +41,17 @@ export default function PartsForm({ vehicleId, parts }: { vehicleId: string; par
 
   const changed = parts.filter((p) => JSON.stringify(values[p.id]) !== JSON.stringify(toValues(p)));
   const missingInterval = (id: string) => !values[id].hours && !values[id].months;
+
+  function removalWarning({ serviceCount }: Part) {
+    return [
+      serviceCount === 0
+        ? 'This removes it from this bike.'
+        : `This also permanently deletes its ${serviceCount} logged ${serviceCount === 1 ? 'service' : 'services'}.`,
+      changed.length > 0 && 'Unsaved changes on this page will be lost.',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -73,15 +87,26 @@ export default function PartsForm({ vehicleId, parts }: { vehicleId: string; par
   }
 
   return (
-    <Card sx={{ maxWidth: 720 }}>
+    <Card sx={{ width: '100%', maxWidth: 720 }}>
       <CardContent>
         <Stack component="form" spacing={2} onSubmit={onSubmit}>
           <Stack spacing={2} divider={<Divider />}>
             {parts.map((p) => (
               <Box key={p.id} role="group" aria-label={`${p.name} (${p.action})`}>
-                <Typography sx={{ fontWeight: 500, mb: 1.5 }}>
-                  {p.name} ({p.action})
-                </Typography>
+                <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+                  <Typography sx={{ fontWeight: 500 }}>
+                    {p.name} ({p.action})
+                  </Typography>
+                  <DeleteButton
+                    url={`/api/components/${p.id}`}
+                    label="Remove"
+                    confirmLabel="Remove"
+                    title={`Remove ${p.name} (${p.action})`}
+                    ariaLabel={`Remove ${p.name} (${p.action})`}
+                    warning={removalWarning(p)}
+                    redirectTo={`/vehicles/${vehicleId}/parts`}
+                  />
+                </Stack>
                 <Stack direction="row" spacing={1}>
                   {fields.map((f) => (
                     <TextField

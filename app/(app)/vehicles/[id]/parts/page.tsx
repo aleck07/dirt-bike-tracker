@@ -2,8 +2,10 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
 import { z } from 'zod';
 import EmptyState from '@/app/components/EmptyState';
+import LinkButton from '@/app/components/LinkButton';
 import PageHeader from '@/app/components/PageHeader';
 import { getVehicle } from '@/lib/garage';
 import { createClient } from '@/lib/supabase/server';
@@ -19,7 +21,13 @@ async function Form({ params }: { params: PageProps<'/vehicles/[id]/parts'>['par
   if (!vehicle) notFound();
 
   if (vehicle.parts.length === 0) {
-    return <EmptyState title="No parts to edit">This bike was added without a template.</EmptyState>;
+    return (
+      <EmptyState title="No parts yet">
+        <LinkButton href={`/vehicles/${id}/parts/new`} variant="contained">
+          Add part
+        </LinkButton>
+      </EmptyState>
+    );
   }
 
   const parts = vehicle.parts
@@ -30,11 +38,19 @@ async function Form({ params }: { params: PageProps<'/vehicles/[id]/parts'>['par
       interval_hours,
       interval_months,
       cost,
+      serviceCount: vehicle.services.filter((s) => s.component_id === id).length,
     }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.action.localeCompare(b.action));
 
   // Keyed on the saved values so the form never shows stale ones
-  return <PartsForm key={JSON.stringify(parts)} vehicleId={id} parts={parts} />;
+  return (
+    <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
+      <LinkButton href={`/vehicles/${id}/parts/new`} variant="outlined">
+        Add part
+      </LinkButton>
+      <PartsForm key={JSON.stringify(parts)} vehicleId={id} parts={parts} />
+    </Stack>
+  );
 }
 
 export default function PartsPage({ params }: PageProps<'/vehicles/[id]/parts'>) {

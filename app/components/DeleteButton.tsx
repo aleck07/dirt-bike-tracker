@@ -14,11 +14,17 @@ export default function DeleteButton({
   label,
   warning,
   redirectTo,
+  title = label,
+  ariaLabel,
+  confirmLabel = 'Delete',
 }: {
   url: string;
   label: string;
   warning: string;
   redirectTo: string;
+  title?: string;
+  ariaLabel?: string;
+  confirmLabel?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -47,11 +53,11 @@ export default function DeleteButton({
 
   return (
     <>
-      <Button color="error" onClick={() => setOpen(true)}>
+      <Button color="error" aria-label={ariaLabel} onClick={() => setOpen(true)}>
         {label}
       </Button>
       <Dialog open={open} onClose={close}>
-        <DialogTitle>{label}?</DialogTitle>
+        <DialogTitle>{title}?</DialogTitle>
         <DialogContent>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -63,7 +69,7 @@ export default function DeleteButton({
         <DialogActions>
           <Button onClick={close}>Cancel</Button>
           <Button color="error" variant="contained" loading={pending} onClick={onDelete}>
-            Delete
+            {confirmLabel}
           </Button>
         </DialogActions>
       </Dialog>

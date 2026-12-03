@@ -49,7 +49,14 @@ export function hoursSinceService(
   rides: Ride[],
   services: Service[],
 ): number {
-  return wearBetween(component.category, rides, resetTimes(component, components, services).at(-1));
+  const reset = resetTimes(component, components, services).at(-1);
+  const { initial_hours, initial_on, initial_time } = component;
+
+  if (initial_hours != null && initial_on && initial_time) {
+    const added = when(initial_on, initial_time);
+    if (!reset || added >= reset) return initial_hours + wearBetween(component.category, rides, added);
+  }
+  return wearBetween(component.category, rides, reset);
 }
 
 // TODO: date intervals and break-in items

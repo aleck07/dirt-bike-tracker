@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parse, readJson, requireUser, rowResponse } from '@/lib/api';
+import { deletedResponse, parse, readJson, requireUser, rowResponse } from '@/lib/api';
 import { componentUpdate } from '@/lib/validators';
 
 export async function PATCH(request: Request, ctx: RouteContext<'/api/components/[id]'>) {
@@ -22,4 +22,14 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/components
     return Response.json({ error: 'A part needs an interval in hours or months' }, { status: 400 });
   }
   return rowResponse(result, 'Part');
+}
+
+export async function DELETE(_request: Request, ctx: RouteContext<'/api/components/[id]'>) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+  const id = parse(z.uuid(), (await ctx.params).id);
+  if (id instanceof Response) return id;
+
+  const result = await auth.supabase.from('components').delete().eq('id', id).select('id').maybeSingle();
+  return deletedResponse(result, 'Part');
 }

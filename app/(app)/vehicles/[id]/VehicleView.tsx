@@ -148,15 +148,20 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
             <CardContent>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                 <Typography variant="h2">Parts</Typography>
-                {vehicle.parts.length > 0 && (
-                  <LinkButton href={`/vehicles/${vehicle.id}/parts`} size="small">
-                    Edit intervals and prices
+                <Stack direction="row" spacing={1}>
+                  {vehicle.parts.length > 0 && (
+                    <LinkButton href={`/vehicles/${vehicle.id}/parts`} size="small">
+                      Edit parts
+                    </LinkButton>
+                  )}
+                  <LinkButton href={`/vehicles/${vehicle.id}/parts/new`} size="small" variant="outlined">
+                    Add part
                   </LinkButton>
-                )}
+                </Stack>
               </Stack>
               {vehicle.parts.length === 0 ? (
                 <Typography color="text.secondary" sx={{ mt: 2 }}>
-                  No parts. Bikes added without a template start empty.
+                  No parts yet. Add one to start tracking maintenance.
                 </Typography>
               ) : (
                 <List>
