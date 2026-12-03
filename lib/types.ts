@@ -23,6 +23,7 @@ export interface VehicleTemplate {
   year: number | null;
   stroke: 2 | 4;
   displacement_cc: number | null;
+  variant: string | null;
 }
 
 export interface TemplateComponent extends ScheduleFields {

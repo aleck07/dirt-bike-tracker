@@ -25,7 +25,7 @@ const empty = {
 };
 
 function templateLabel(t: VehicleTemplate) {
-  return [t.year, t.make, t.model].filter(Boolean).join(' ');
+  return [t.year, t.make, t.model, t.variant && `(${t.variant})`].filter(Boolean).join(' ');
 }
 
 function fromVehicle(v: Vehicle): typeof empty {
