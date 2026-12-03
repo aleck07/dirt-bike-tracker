@@ -10,19 +10,9 @@ import Typography from '@mui/material/Typography';
 import LinkButton from '@/app/components/LinkButton';
 import StatusChip from '@/app/components/StatusChip';
 import { STATUS_COLOR } from '@/app/components/statusColor';
+import { CATEGORY_GROUPS } from '@/lib/categories';
 import { label, money, remainingLabel } from '@/lib/format';
-import type { ComponentCategory, PartStatus } from '@/lib/types';
-
-const groups: { label: string; categories: ComponentCategory[] }[] = [
-  {
-    label: 'Engine',
-    categories: ['engine_oil', 'engine_top_end', 'engine_bottom_end', 'air_intake', 'ignition', 'fuel', 'cooling'],
-  },
-  { label: 'Drivetrain', categories: ['transmission', 'drivetrain'] },
-  { label: 'Suspension', categories: ['suspension'] },
-  { label: 'Brakes', categories: ['brakes'] },
-  { label: 'Other', categories: ['controls', 'chassis', 'other'] },
-];
+import type { PartStatus } from '@/lib/types';
 
 const columns = {
   display: 'grid',
@@ -117,7 +107,7 @@ export default function MaintenanceSchedule({ parts }: { parts: PartStatus[] }) 
   const filters = [
     { label: 'All', matches: () => true },
     { label: 'Needs attention', matches: (p: PartStatus) => p.status !== 'ok' },
-    ...groups
+    ...CATEGORY_GROUPS
       .map((g) => ({ label: g.label, matches: (p: PartStatus) => g.categories.includes(p.category) }))
       .filter((f) => parts.some(f.matches)),
   ];

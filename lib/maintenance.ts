@@ -21,7 +21,7 @@ export function adjustedHours(ride: Pick<Ride, 'hours' | 'conditions'>, category
 export const when = (date: string, time: string) => `${date} ${time.slice(0, 5)}`;
 
 // When this task was last reset, oldest first
-function resetTimes(component: Component, components: Component[], services: Service[]) {
+export function resetTimes(component: Component, components: Component[], services: Service[]) {
   // A new part also resets the other tasks on it, e.g. replacing the chain resets lubricating it
   const resetBy = components
     .filter((c) => c.id === component.id || (c.name === component.name && c.action === 'replace'))
