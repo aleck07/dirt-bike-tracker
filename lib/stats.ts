@@ -24,6 +24,13 @@ export interface VehicleStats {
 
 export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
+// Only bikes with recorded prices count toward the average
+export function averageCostPerRide(vehicles: VehicleStats[]) {
+  const costed = vehicles.filter((v) => v.costPerRide !== null);
+  const rides = sum(costed.map((v) => v.rideCount));
+  return rides > 0 ? sum(costed.map((v) => v.spent)) / rides : null;
+}
+
 export function vehicleStats(v: VehicleRow): VehicleStats {
   const parts = v.components.filter((c) => !c.pre_ride);
   const rideHours = sum(v.rides.map((r) => r.hours));

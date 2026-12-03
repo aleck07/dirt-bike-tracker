@@ -6,17 +6,14 @@ import Typography from '@mui/material/Typography';
 import StatCard from '@/app/components/StatCard';
 import TextLink from '@/app/components/TextLink';
 import { money } from '@/lib/format';
-import { sum, type VehicleStats } from '@/lib/stats';
+import { averageCostPerRide, sum, type VehicleStats } from '@/lib/stats';
 import LifeBars, { LifeLegend } from './LifeBars';
 
 export default function StatsView({ vehicles }: { vehicles: VehicleStats[] }) {
-  // Only bikes with recorded prices count toward the average
-  const costed = vehicles.filter((v) => v.costPerRide !== null);
-  const costedRides = sum(costed.map((v) => v.rideCount));
   const totals = [
     ['Hours logged', `${sum(vehicles.map((v) => v.rideHours)).toFixed(1)} h`],
     ['Spent on service', money(sum(vehicles.map((v) => v.spent)))],
-    ['Avg cost per ride', money(costedRides > 0 ? sum(costed.map((v) => v.spent)) / costedRides : null)],
+    ['Avg cost per ride', money(averageCostPerRide(vehicles))],
     ['Parts tracked', String(sum(vehicles.map((v) => v.partCount)))],
   ];
 

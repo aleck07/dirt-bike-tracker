@@ -8,15 +8,10 @@ import Divider from '@mui/material/Divider';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { money } from '@/lib/format';
+import { money, remainingLabel } from '@/lib/format';
 import type { VehicleSummary } from '@/lib/types';
 import StatusChip from './StatusChip';
 import { STATUS_COLOR } from './statusColor';
-
-function remainingLabel(h: number | null) {
-  if (h === null) return '';
-  return h < 0 ? `${Math.abs(h).toFixed(1)} h over` : `${h.toFixed(1)} h left`;
-}
 
 export default function VehicleCard({ vehicle: v }: { vehicle: VehicleSummary }) {
   return (
@@ -45,7 +40,7 @@ export default function VehicleCard({ vehicle: v }: { vehicle: VehicleSummary })
               <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
                 <Typography variant="body2">Next: {v.nextItem}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {remainingLabel(v.hoursRemaining)}
+                  {v.hoursRemaining !== null && remainingLabel(v.hoursRemaining)}
                 </Typography>
               </Stack>
               <LinearProgress
@@ -56,9 +51,14 @@ export default function VehicleCard({ vehicle: v }: { vehicle: VehicleSummary })
             </>
           )}
           <Divider sx={{ my: 2 }} />
-          <Typography variant="body2" color="text.secondary">
-            Cost / ride <b>{money(v.costPerRide)}</b>
-          </Typography>
+          <Stack direction="row" spacing={2}>
+            <Typography variant="body2" color="text.secondary">
+              Cost / ride <b>{money(v.costPerRide)}</b>
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Season <b>{v.seasonHours.toFixed(1)} h</b>
+            </Typography>
+          </Stack>
         </CardContent>
       </CardActionArea>
     </Card>

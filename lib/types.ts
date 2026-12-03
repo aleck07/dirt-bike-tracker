@@ -94,6 +94,7 @@ export interface VehicleSummary {
   hoursRemaining: number | null;
   percentUsed: number;
   costPerRide: number | null;
+  seasonHours: number;
 }
 
 export type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; services: Service[] };

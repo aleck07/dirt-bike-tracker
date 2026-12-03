@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { effectiveInterval, hoursSinceService, status, when } from './maintenance';
+import { seasonHours } from './season';
 import { vehicleStats } from './stats';
 import type { VehicleDetail, VehicleRow, VehicleSummary } from './types';
 
@@ -56,6 +57,7 @@ export function toDetail(v: VehicleRow): VehicleDetail {
     hoursRemaining: next?.remaining ?? null,
     percentUsed: next ? (next.used / next.intervalHours!) * 100 : 0,
     costPerRide: vehicleStats(v).costPerRide,
+    seasonHours: seasonHours(v, v.rides, new Date().toLocaleDateString('en-CA')),
     parts,
     preRide: v.components.filter((c) => c.pre_ride).sort((a, b) => a.name.localeCompare(b.name)),
     rides: [...v.rides].sort((a, b) => when(b.ridden_on, b.ridden_time).localeCompare(when(a.ridden_on, a.ridden_time))),
