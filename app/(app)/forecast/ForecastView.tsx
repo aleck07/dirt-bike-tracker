@@ -11,7 +11,9 @@ import StatCard from '@/app/components/StatCard';
 import { tokens } from '@/app/tokens';
 import { money } from '@/lib/format';
 import type { Forecast, ForecastItem } from '@/lib/maintenance';
-import { seasonMonths, type Plan } from './plan';
+import { MONTHS, seasonMonths, type Plan } from './plan';
+
+const monthYear = (value: string) => `${MONTHS[Number(value.slice(5)) - 1]} ${value.slice(0, 4)}`;
 
 const hours = (value: number) => `${Number(value.toFixed(1))} h`;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -27,7 +29,12 @@ function Dot({ color }: { color: string }) {
 function TimelineRow({ item, planned, months }: { item: ForecastItem; planned: number; months: string[] }) {
   const count = item.dueAtHours.length;
   const first = item.dueNow ? 'Due now' : `First in ${monthAt(item.dueAtHours[0], planned, months)}`;
-  const every = `every ${hours(item.intervalHours)} ${item.basis === 'measured' ? '(your average)' : '(rated)'}`;
+  const limits = [
+    item.intervalHours !== null &&
+      `${hours(item.intervalHours)} ${item.basis === 'measured' ? '(your average)' : '(rated)'}`,
+    item.intervalMonths !== null && `${item.intervalMonths} months`,
+  ].filter(Boolean);
+  const every = `every ${limits.join(' or ')}`;
 
   return (
     <ListItem disableGutters divider sx={{ display: 'block', py: 1.5 }}>
@@ -69,7 +76,7 @@ export default function ForecastView({ forecast, plan }: { forecast: Forecast; p
   if (items.length === 0) {
     return (
       <EmptyState title="Nothing falls due this season">
-        No hour-based service comes up in {hours(plannedHours)} of riding.
+        No service comes up in {hours(plannedHours)} of riding or before the season ends.
       </EmptyState>
     );
   }
@@ -159,8 +166,9 @@ export default function ForecastView({ forecast, plan }: { forecast: Forecast; p
 
       <Typography variant="body2" color="text.secondary">
         Each task uses its rated interval, or your own average when that is shorter. Wear assumes you keep riding in the
-        same mix of conditions, and that hours are spread evenly across the season. Pre-ride checks and month limits are
-        left out.
+        same mix of conditions, and that hours are spread evenly across the season.
+        {forecast.season && ` Date limits are checked against ${monthYear(forecast.season.start)} to ${monthYear(forecast.season.end)}.`}{' '}
+        Pre-ride checks are left out.
       </Typography>
     </Stack>
   );

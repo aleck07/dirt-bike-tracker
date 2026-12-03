@@ -36,6 +36,11 @@ export function breakInHours(v: VehicleRow) {
   return v.starting_hours === 0 ? (v.vehicle_templates?.break_in_hours ?? null) : null;
 }
 
+export function seasonCalendar(v: VehicleRow, { from, to }: { from: number; to: number }, timeZone?: string) {
+  const today = localDate(new Date(), timeZone);
+  return { from, to, today, addedOn: v.created_at ? localDate(new Date(v.created_at), timeZone) : today };
+}
+
 const URGENCY: Record<MaintenanceStatus, number> = { overdue: 2, due_soon: 1, ok: 0 };
 
 export function compareUrgency(a: PartStatus, b: PartStatus) {
