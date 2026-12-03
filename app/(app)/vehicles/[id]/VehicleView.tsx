@@ -18,14 +18,13 @@ import RidingConditions from './RidingConditions';
 export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
   const overdue = vehicle.parts.filter((p) => p.status === 'overdue').length;
   const dueSoon = vehicle.parts.filter((p) => p.status === 'due_soon').length;
-  const next = vehicle.parts.at(0);
   const totals = [
     { label: 'Total hours', value: `${vehicle.totalHours.toFixed(1)} h`, caption: `${vehicle.rides.length} rides logged` },
     { label: 'Needs attention', value: overdue + dueSoon, caption: `${overdue} overdue, ${dueSoon} due soon` },
     {
       label: 'Next up',
-      value: next?.dueLabel ?? 'n/a',
-      caption: next ? `${next.name} (${next.action})` : 'No parts yet',
+      value: vehicle.dueLabel ?? 'n/a',
+      caption: vehicle.nextItem ?? 'No parts yet',
     },
     { label: 'Cost per ride', value: money(vehicle.costPerRide), caption: 'From logged services' },
   ];

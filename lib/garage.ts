@@ -44,6 +44,15 @@ export function compareUrgency(a: PartStatus, b: PartStatus) {
   );
 }
 
+// The most urgent task, with a count of any others due at the same point
+function nextTask(parts: PartStatus[]) {
+  const [next, ...rest] = parts;
+  if (!next) return null;
+  const others = rest.filter((p) => p.status === next.status && p.dueLabel === next.dueLabel).length;
+  const alongside = others === 0 ? '' : ` and ${others} ${others === 1 ? 'other' : 'others'}`;
+  return `${next.name} (${next.action})${alongside}`;
+}
+
 // A task is due at its hour or month limit, whichever comes first
 function partStatus(c: Component, v: VehicleRow, today: string): PartStatus {
   const used = hoursSinceService(c, v.components, v.rides, v.services);
@@ -83,7 +92,7 @@ export function toDetail(v: VehicleRow): VehicleDetail {
     subtitle: [v.year, v.make, v.model].filter(Boolean).join(' '),
     totalHours: v.rides.reduce((sum, r) => sum + r.hours, v.starting_hours),
     status: next?.status ?? 'ok',
-    nextItem: next ? `${next.name} (${next.action})` : null,
+    nextItem: nextTask(parts),
     dueLabel: next?.dueLabel ?? null,
     percentUsed: next?.percentUsed ?? 0,
     costPerRide: vehicleStats(v).costPerRide,

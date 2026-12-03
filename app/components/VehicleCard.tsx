@@ -37,9 +37,9 @@ export default function VehicleCard({ vehicle: v }: { vehicle: VehicleSummary })
           <StatusChip status={v.status} sx={{ my: 2 }} />
           {v.nextItem && (
             <>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
+              <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', mb: 1 }}>
                 <Typography variant="body2">Next: {v.nextItem}</Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
                   {v.dueLabel}
                 </Typography>
               </Stack>
