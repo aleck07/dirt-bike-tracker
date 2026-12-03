@@ -12,9 +12,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import LinkButton from '@/app/components/LinkButton';
 import { useNow } from '@/app/components/useNow';
+import { label } from '@/lib/format';
 import { ComponentAction, ComponentCategory } from '@/lib/validators';
-
-const label = (value: string) => value[0].toUpperCase() + value.slice(1).replaceAll('_', ' ');
 
 const empty = { name: '', category: '', action: 'replace', hours: '', months: '', cost: '', notes: '', usedHours: '' };
 
@@ -109,7 +108,15 @@ export default function PartForm({
             )}
           />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <TextField select label="Category" required fullWidth {...field('category')}>
+            <TextField
+              select
+              label="Category"
+              required
+              fullWidth
+              disabled={Boolean(existing(values.name))}
+              helperText={existing(values.name) && 'Same as the existing part'}
+              {...field('category')}
+            >
               {ComponentCategory.options.map((c) => (
                 <MenuItem key={c} value={c}>
                   {label(c)}

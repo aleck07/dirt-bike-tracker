@@ -31,10 +31,12 @@ async function Form({ params }: { params: PageProps<'/vehicles/[id]/parts'>['par
   }
 
   const parts = vehicle.parts
-    .map(({ id, name, action, interval_hours, interval_months, cost }) => ({
+    .map(({ id, name, category, action, interval_hours, interval_months, cost, notes }) => ({
       id,
       name,
+      category,
       action,
+      notes,
       interval_hours,
       interval_months,
       cost,
@@ -56,7 +58,7 @@ async function Form({ params }: { params: PageProps<'/vehicles/[id]/parts'>['par
 export default function PartsPage({ params }: PageProps<'/vehicles/[id]/parts'>) {
   return (
     <>
-      <PageHeader title="Edit parts" subtitle="Service intervals and what each job costs you" />
+      <PageHeader title="Edit parts" subtitle="Tasks, service intervals and what each job costs you" />
       <Suspense fallback={<Skeleton variant="rounded" height={420} sx={{ maxWidth: 720 }} />}>
         <Form params={params} />
       </Suspense>

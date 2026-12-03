@@ -144,6 +144,9 @@ export const componentCreate = z
 
 export const componentUpdate = z
   .object({
+    category: ComponentCategory,
+    action: ComponentAction,
+    notes: notes.nullable(),
     intervalHours: intervalHours.nullable(),
     intervalMonths: intervalMonths.nullable(),
     cost: money.nullable(),

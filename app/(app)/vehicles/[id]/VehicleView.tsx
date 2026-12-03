@@ -30,16 +30,13 @@ function intervalLabel(p: PartStatus) {
   return `${capitalize(p.action)} every ${limits.join(' or ')}${price}`;
 }
 
-function PartRow({ part }: { part: PartStatus }) {
+function TaskRow({ part }: { part: PartStatus }) {
   const { remaining } = part;
   return (
-    <ListItem disableGutters divider sx={{ display: 'block', py: 1.5 }}>
+    <Box>
       <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
-          <Typography sx={{ fontWeight: 500 }}>{part.name}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {intervalLabel(part)}
-          </Typography>
+          <Typography variant="body2">{intervalLabel(part)}</Typography>
           {part.notes && (
             <Typography variant="body2" color="text.secondary">
               {part.notes}
@@ -56,7 +53,7 @@ function PartRow({ part }: { part: PartStatus }) {
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 1 }}>
           <LinearProgress
             variant="determinate"
-            aria-label={`${part.name} wear`}
+            aria-label={`${part.name} (${part.action}) wear`}
             value={Math.min(100, (part.used / part.interval_hours!) * 100)}
             color={STATUS_COLOR[part.status]}
             sx={{ flexGrow: 1 }}
@@ -75,7 +72,7 @@ function PartRow({ part }: { part: PartStatus }) {
       >
         Log service
       </LinkButton>
-    </ListItem>
+    </Box>
   );
 }
 
@@ -165,8 +162,17 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
                 </Typography>
               ) : (
                 <List>
-                  {vehicle.parts.map((p) => (
-                    <PartRow key={p.id} part={p} />
+                  {[...Map.groupBy(vehicle.parts, (p) => p.name)].map(([name, tasks]) => (
+                    <ListItem key={name} disableGutters divider sx={{ display: 'block', py: 2 }}>
+                      <Typography variant="h3" sx={{ mb: 1 }}>
+                        {name}
+                      </Typography>
+                      <Stack spacing={2}>
+                        {tasks.map((p) => (
+                          <TaskRow key={p.id} part={p} />
+                        ))}
+                      </Stack>
+                    </ListItem>
                   ))}
                 </List>
               )}
