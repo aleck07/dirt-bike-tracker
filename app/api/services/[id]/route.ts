@@ -19,6 +19,7 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/services/[
       vehicle_hours: body.vehicleHours,
       cost: body.cost,
       notes: body.notes,
+      early_failure: body.earlyFailure,
     })
     .eq('id', id)
     .select()

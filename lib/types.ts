@@ -80,6 +80,7 @@ export interface Service {
   vehicle_hours: number;
   cost: number | null;
   notes: string | null;
+  early_failure: boolean;
   created_at: string;
 }
 
@@ -98,6 +99,8 @@ export interface VehicleSummary {
 export type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; services: Service[] };
 
 export interface PartStatus extends Component {
+  intervalHours: number | null;
+  basis: 'rated' | 'measured';
   used: number;
   remaining: number | null;
   status: MaintenanceStatus;

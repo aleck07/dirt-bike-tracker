@@ -29,6 +29,7 @@ export async function POST(request: Request) {
       vehicle_hours: body.vehicleHours,
       cost: body.cost ?? part.cost,
       notes: body.notes,
+      early_failure: body.earlyFailure,
     })
     .select()
     .single();

@@ -104,6 +104,7 @@ export const serviceCreate = z.object({
   vehicleHours: hours,
   cost: money.optional(),
   notes: z.string().max(1000).optional(),
+  earlyFailure: z.boolean().optional(),
 });
 export type ServiceCreate = z.infer<typeof serviceCreate>;
 
@@ -115,6 +116,7 @@ export const serviceUpdate = z
     vehicleHours: hours,
     cost: money.nullable(),
     notes: notes.nullable(),
+    earlyFailure: z.boolean(),
   })
   .partial();
 

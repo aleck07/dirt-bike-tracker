@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { hoursSinceService, status, when } from './maintenance';
+import { effectiveInterval, hoursSinceService, status, when } from './maintenance';
 import { vehicleStats } from './stats';
 import type { VehicleDetail, VehicleRow, VehicleSummary } from './types';
 
@@ -31,11 +31,14 @@ export function toDetail(v: VehicleRow): VehicleDetail {
     .filter((c) => !c.pre_ride)
     .map((c) => {
       const used = hoursSinceService(c, v.components, v.rides, v.services);
+      const { intervalHours, basis } = effectiveInterval(c, v.components, v.rides, v.services);
       return {
         ...c,
+        intervalHours,
+        basis,
         used,
-        remaining: c.interval_hours === null ? null : c.interval_hours - used,
-        status: status(c, used),
+        remaining: intervalHours === null ? null : intervalHours - used,
+        status: status(intervalHours, used),
       };
     })
     // Most urgent first, date-only parts last
@@ -51,7 +54,7 @@ export function toDetail(v: VehicleRow): VehicleDetail {
     status: next?.status ?? 'ok',
     nextItem: next ? `${next.name} (${next.action})` : null,
     hoursRemaining: next?.remaining ?? null,
-    percentUsed: next ? (next.used / next.interval_hours!) * 100 : 0,
+    percentUsed: next ? (next.used / next.intervalHours!) * 100 : 0,
     costPerRide: vehicleStats(v).costPerRide,
     parts,
     preRide: v.components.filter((c) => c.pre_ride).sort((a, b) => a.name.localeCompare(b.name)),

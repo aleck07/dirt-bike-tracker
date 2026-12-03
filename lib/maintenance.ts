@@ -29,8 +29,8 @@ function resetTimes(component: Component, components: Component[], services: Ser
 
   return services
     .filter((s) => resetBy.includes(s.component_id))
-    .map((s) => when(s.serviced_on, s.serviced_time))
-    .sort();
+    .map((s) => ({ at: when(s.serviced_on, s.serviced_time), earlyFailure: s.early_failure }))
+    .sort((a, b) => a.at.localeCompare(b.at));
 }
 
 // Wear from rides after `from`, up to and including `to`
@@ -49,7 +49,7 @@ export function hoursSinceService(
   rides: Ride[],
   services: Service[],
 ): number {
-  const reset = resetTimes(component, components, services).at(-1);
+  const reset = resetTimes(component, components, services).at(-1)?.at;
   const { initial_hours, initial_on, initial_time } = component;
 
   if (initial_hours != null && initial_on && initial_time) {
@@ -60,9 +60,9 @@ export function hoursSinceService(
 }
 
 // TODO: date intervals and break-in items
-export function status(component: Pick<Component, 'interval_hours'>, used: number): MaintenanceStatus {
-  if (component.interval_hours === null) return 'ok';
-  const remaining = component.interval_hours - used;
+export function status(intervalHours: number | null, used: number): MaintenanceStatus {
+  if (intervalHours === null) return 'ok';
+  const remaining = intervalHours - used;
   if (remaining <= 0) return 'overdue';
   return remaining <= DUE_SOON_HOURS ? 'due_soon' : 'ok';
 }
@@ -74,13 +74,23 @@ export function measuredLife(
   rides: Ride[],
   services: Service[],
 ): number | null {
-  const times = resetTimes(component, components, services);
-  const lives = times
+  const resets = resetTimes(component, components, services);
+  const failedAt = new Set(resets.filter((r) => r.earlyFailure).map((r) => r.at));
+  const lives = resets
     .slice(1)
-    .map((to, i) => wearBetween(component.category, rides, times[i], to))
+    .flatMap((to, i) => (failedAt.has(to.at) ? [] : [wearBetween(component.category, rides, resets[i].at, to.at)]))
     .filter((hours) => hours > 0);
 
   return lives.length > 0 ? lives.reduce((a, b) => a + b, 0) / lives.length : null;
+}
+
+// The shorter of the two, so past habits can bring a service forward but never push it past the manual
+export function effectiveInterval(component: Component, components: Component[], rides: Ride[], services: Service[]) {
+  const rated = component.interval_hours;
+  const measured = rated === null ? null : measuredLife(component, components, rides, services);
+  return rated !== null && measured !== null && measured < rated
+    ? { intervalHours: measured, basis: 'measured' as const }
+    : { intervalHours: rated, basis: 'rated' as const };
 }
 
 export interface ForecastItem {
@@ -108,15 +118,6 @@ export interface Forecast {
 }
 
 const EPSILON = 1e-6;
-
-// The shorter of the two, so past habits can bring a service forward but never push it past the manual
-function forecastInterval(component: Component, components: Component[], rides: Ride[], services: Service[]) {
-  const rated = component.interval_hours!;
-  const measured = measuredLife(component, components, rides, services);
-  return measured !== null && measured < rated
-    ? { intervalHours: measured, basis: 'measured' as const }
-    : { intervalHours: rated, basis: 'rated' as const };
-}
 
 function wearFactor(category: ComponentCategory, rides: Ride[]) {
   const clock = rides.reduce((sum, r) => sum + r.hours, 0);
@@ -146,11 +147,13 @@ export function forecast(
 
   const items = [...Map.groupBy(tracked, (c) => c.name).values()].flatMap((group) => {
     const used = group.map((c) => hoursSinceService(c, components, rides, services));
-    const tasks: ForecastItem[] = group.map((c) => ({
+    const intervals = group.map((c) => effectiveInterval(c, components, rides, services));
+    const tasks: ForecastItem[] = group.map((c, i) => ({
       componentId: c.id,
       name: c.name,
       action: c.action,
-      ...forecastInterval(c, components, rides, services),
+      basis: intervals[i].basis,
+      intervalHours: intervals[i].intervalHours!,
       wearFactor: wearFactor(c.category, rides),
       dueNow: false,
       dueAtHours: [],

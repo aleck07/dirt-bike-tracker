@@ -23,7 +23,10 @@ const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 function intervalLabel(p: PartStatus) {
   const limits = [
-    p.interval_hours !== null && `${p.interval_hours} h`,
+    p.intervalHours !== null &&
+      (p.basis === 'measured'
+        ? `${Number(p.intervalHours.toFixed(1))} h (your average, rated ${p.interval_hours} h)`
+        : `${p.intervalHours} h`),
     p.interval_months !== null && `${p.interval_months} months`,
   ].filter(Boolean);
   const price = p.cost === null ? '' : ` · $${p.cost.toFixed(2)}`;
@@ -54,7 +57,7 @@ function TaskRow({ part }: { part: PartStatus }) {
           <LinearProgress
             variant="determinate"
             aria-label={`${part.name} (${part.action}) wear`}
-            value={Math.min(100, (part.used / part.interval_hours!) * 100)}
+            value={Math.min(100, (part.used / part.intervalHours!) * 100)}
             color={STATUS_COLOR[part.status]}
             sx={{ flexGrow: 1 }}
           />
@@ -104,7 +107,7 @@ function ServiceHistory({ vehicle }: { vehicle: VehicleDetail }) {
             >
               <ListItemText
                 primary={partName(s.component_id)}
-                secondary={[when(s.serviced_on, s.serviced_time), `${s.vehicle_hours} h`, s.cost !== null && `$${s.cost.toFixed(2)}`, s.notes]
+                secondary={[when(s.serviced_on, s.serviced_time), `${s.vehicle_hours} h`, s.cost !== null && `$${s.cost.toFixed(2)}`, s.early_failure && 'Early failure', s.notes]
                   .filter(Boolean)
                   .join(' · ')}
               />

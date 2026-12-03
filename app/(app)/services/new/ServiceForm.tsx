@@ -6,6 +6,10 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Checkbox from '@mui/material/Checkbox';
+import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormHelperText from '@mui/material/FormHelperText';
 import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
@@ -37,9 +41,10 @@ export default function ServiceForm({
   const [partId, setPartId] = useState(initialPartId);
   const [pickedDate, setPickedDate] = useState<string | null>(service?.serviced_on ?? null);
   const [pickedTime, setPickedTime] = useState<string | null>(service?.serviced_time.slice(0, 5) ?? null);
-  const [hours, setHours] = useState(service ? String(service.vehicle_hours) : totalHours.toFixed(1));
+  const [hours, setHours] = useState(service ? String(service.vehicle_hours) : '');
   const [cost, setCost] = useState(service?.cost?.toString() ?? '');
   const [notes, setNotes] = useState(service?.notes ?? '');
+  const [earlyFailure, setEarlyFailure] = useState(service?.early_failure ?? false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,9 +64,10 @@ export default function ServiceForm({
         componentId: partId,
         servicedOn: date,
         servicedTime: time,
-        vehicleHours: Number(hours),
+        vehicleHours: Number(hours || totalHours.toFixed(1)),
         cost: cost === '' ? (service ? null : undefined) : Number(cost),
         notes: notes.trim() || (service ? null : undefined),
+        earlyFailure: earlyFailure === (service?.early_failure ?? false) ? undefined : earlyFailure,
       }),
     }).catch(() => null);
 
@@ -75,8 +81,10 @@ export default function ServiceForm({
     if (!service) {
       setPickedDate(null);
       setPickedTime(null);
+      setHours('');
       setCost('');
       setNotes('');
+      setEarlyFailure(false);
     }
     router.push(`/vehicles/${vehicleId}`);
     router.refresh();
@@ -117,9 +125,10 @@ export default function ServiceForm({
             <TextField
               label="Hour meter"
               type="number"
-              required
+              required={Boolean(service)}
               fullWidth
-              slotProps={{ htmlInput: { min: 0, step: 0.1, inputMode: 'decimal' } }}
+              placeholder={service ? undefined : totalHours.toFixed(1)}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: 0, step: 0.1, inputMode: 'decimal' } }}
               value={hours}
               onChange={(e) => setHours(e.target.value)}
             />
@@ -143,6 +152,15 @@ export default function ServiceForm({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
+          <FormControl>
+            <FormControlLabel
+              control={<Checkbox checked={earlyFailure} onChange={(e) => setEarlyFailure(e.target.checked)} />}
+              label="Early failure"
+            />
+            <FormHelperText>
+              Leaves the life that ended here out of your average. The part still resets and the cost still counts.
+            </FormHelperText>
+          </FormControl>
           <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
             {service && (
               <Box sx={{ mr: 'auto !important' }}>

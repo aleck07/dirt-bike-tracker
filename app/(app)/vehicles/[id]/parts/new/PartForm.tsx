@@ -68,11 +68,9 @@ export default function PartForm({
         intervalMonths: optionalNumber(values.months),
         cost: optionalNumber(values.cost),
         notes: values.notes.trim() || undefined,
-        ...(values.usedHours !== '' && {
-          initialHours: Number(values.usedHours),
-          initialOn: now.today,
-          initialTime: now.time,
-        }),
+        initialHours: Number(values.usedHours),
+        initialOn: now.today,
+        initialTime: now.time,
       }),
     }).catch(() => null);
 
@@ -160,7 +158,8 @@ export default function PartForm({
           <TextField
             label="Hours already on this part"
             type="number"
-            helperText="Enter 0 for a new part. Rides dated before now are then left out. Leave blank to count every logged ride."
+            helperText="Leave blank for a new part (0 hours). Rides dated before now aren't added."
+            placeholder="0"
             slotProps={{ htmlInput: { min: 0, max: 100000, step: 0.1, inputMode: 'decimal' } }}
             {...field('usedHours')}
           />
