@@ -91,12 +91,6 @@ export const rideUpdate = z
   })
   .partial();
 
-export const ridesQuery = z.object({
-  condition: Condition.optional(),
-  sort: z.enum(['date_desc', 'date_asc', 'hours_desc']).default('date_desc'),
-});
-export type RidesQuery = z.infer<typeof ridesQuery>;
-
 export const serviceCreate = z.object({
   componentId: uuid,
   servicedOn: isoDate,

@@ -21,6 +21,7 @@ export interface SetupTask {
   intervalHours: number | null;
   intervalMonths: number | null;
   used: number;
+  hoursSet: boolean;
   monthsFrom: string;
 }
 
@@ -43,6 +44,7 @@ export default function SetupForm({
 
   const filled = tasks.filter((t) => values[t.id].hours !== '' || values[t.id].date !== '');
   const bikeHours = Number(totalHours.toFixed(1));
+  const fillable = (t: SetupTask) => t.intervalHours !== null && !t.hoursSet && values[t.id].hours === '';
 
   function update(id: string, change: Partial<typeof empty>) {
     setValues((all) => ({ ...all, [id]: { ...all[id], ...change } }));
@@ -50,12 +52,7 @@ export default function SetupForm({
 
   function fillOriginal() {
     setValues((all) =>
-      Object.fromEntries(
-        tasks.map((t) => {
-          const v = all[t.id];
-          return [t.id, t.intervalHours !== null && v.hours === '' ? { ...v, hours: String(bikeHours) } : v];
-        }),
-      ),
+      Object.fromEntries(tasks.map((t) => [t.id, fillable(t) ? { ...all[t.id], hours: String(bikeHours) } : all[t.id]])),
     );
   }
 
@@ -98,8 +95,8 @@ export default function SetupForm({
               Enter what you know and leave the rest blank. If something has never been done, use the bike&apos;s{' '}
               {bikeHours} h.
             </Typography>
-            <Button variant="outlined" onClick={fillOriginal} sx={{ flexShrink: 0 }}>
-              Fill blanks with {bikeHours} h
+            <Button variant="outlined" onClick={fillOriginal} disabled={!tasks.some(fillable)} sx={{ flexShrink: 0 }}>
+              Fill unset with {bikeHours} h
             </Button>
           </Stack>
         </CardContent>

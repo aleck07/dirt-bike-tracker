@@ -44,7 +44,3 @@ export function deletedResponse(result: { data: unknown; error: { code: string }
   if (result.error || !result.data) return rowResponse(result, name);
   return new Response(null, { status: 204 });
 }
-
-export function notImplemented(todo: string) {
-  return Response.json({ error: 'Not implemented', todo }, { status: 501 });
-}
