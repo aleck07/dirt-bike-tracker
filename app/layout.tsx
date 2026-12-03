@@ -5,6 +5,7 @@ import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import theme from './theme';
+import { Analytics } from "@vercel/analytics/next"
 
 // Font variables are read by the MUI theme (app/theme.ts).
 const roboto = Roboto({
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppRouterCacheProvider options={{ enableCssLayer: true }}>
           <ThemeProvider theme={theme}>
             <CssBaseline />
+            <Analytics />
             {children}
           </ThemeProvider>
         </AppRouterCacheProvider>

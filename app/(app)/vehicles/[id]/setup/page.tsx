@@ -38,6 +38,7 @@ async function Setup({ params }: { params: PageProps<'/vehicles/[id]/setup'>['pa
       intervalHours: p.interval_hours,
       intervalMonths: p.interval_months,
       used: p.used,
+      hoursSet: p.initial_hours !== null,
       monthsFrom: monthsFrom(p) ?? addedOn,
     }));
 
