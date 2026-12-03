@@ -1,34 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Revlog
+
+A dirt bike maintenance tracker. Log your rides, and Revlog uses engine hours to show when parts and services are due.
+
+## Features
+
+- **Garage** with all your bikes and what needs attention
+- **Ride and service logging**
+- **Maintenance schedules** and part tracking
+- **Stats** on part life
+- **Season forecast** for upcoming maintenance
+
+## Tech Stack
+
+- [Next.js](https://nextjs.org) and React
+- [Supabase](https://supabase.com) for the database and authentication
+- [Material UI](https://mui.com) and MUI X Charts
 
 ## Getting Started
 
-First, run the development server:
+You need Node.js 20.9 or newer and a Supabase project.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install dependencies:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   npm install
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. Copy the example environment file, then fill in your Supabase project URL and publishable key:
 
-## Learn More
+   ```bash
+   cp .env.local.example .env.local
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+3. Set up the database by running the files in `supabase/migrations/` in numerical order, for example in the Supabase SQL Editor.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. Start the development server:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm run dev
+   ```
 
-## Deploy on Vercel
+5. Open [http://localhost:3000](http://localhost:3000) and sign in.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command         | Description                 |
+| --------------- | --------------------------- |
+| `npm run dev`   | Start the development server |
+| `npm run build` | Build for production        |
+| `npm run start` | Run the production build    |
+| `npm run lint`  | Run ESLint                  |
