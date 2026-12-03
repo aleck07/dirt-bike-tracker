@@ -13,6 +13,7 @@ import { money } from '@/lib/format';
 import { compareUrgency, getVehicleRows, toDetail } from '@/lib/garage';
 import { averageCostPerRide, sum, vehicleStats } from '@/lib/stats';
 import { createClient } from '@/lib/supabase/server';
+import { requestTimeZone } from '@/lib/time-zone';
 import NeedsAttention from './NeedsAttention';
 
 export const metadata: Metadata = { title: 'Garage · RevLog' };
@@ -24,7 +25,8 @@ async function Garage() {
     return <EmptyState title="No vehicles yet">Add your first bike to start tracking hours.</EmptyState>;
   }
 
-  const vehicles = rows.map(toDetail);
+  const timeZone = await requestTimeZone();
+  const vehicles = rows.map((row) => toDetail(row, timeZone));
   const stats = rows.map(vehicleStats);
   const attention = vehicles
     .flatMap((vehicle) => vehicle.parts.filter((p) => p.status !== 'ok').map((part) => ({ part, vehicle })))

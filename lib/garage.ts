@@ -3,6 +3,7 @@ import { daysLabel, remainingLabel } from './format';
 import { dateDue, hoursSinceService, measuredLife, status, taskInterval, when } from './maintenance';
 import { seasonHours } from './season';
 import { vehicleStats } from './stats';
+import { localDate, requestTimeZone } from './time-zone';
 import type { Component, MaintenanceStatus, PartStatus, VehicleDetail, VehicleRow, VehicleSummary } from './types';
 
 const SELECT = '*, components(*), rides(*), services(*), vehicle_templates(break_in_hours)';
@@ -20,12 +21,14 @@ export async function getVehicleRow(supabase: SupabaseClient, id: string): Promi
 }
 
 export async function getGarage(supabase: SupabaseClient): Promise<VehicleSummary[]> {
-  return (await getVehicleRows(supabase)).map(toDetail);
+  const rows = await getVehicleRows(supabase);
+  const timeZone = await requestTimeZone();
+  return rows.map((row) => toDetail(row, timeZone));
 }
 
 export async function getVehicle(supabase: SupabaseClient, id: string): Promise<VehicleDetail | null> {
   const row = await getVehicleRow(supabase, id);
-  return row && toDetail(row);
+  return row && toDetail(row, await requestTimeZone());
 }
 
 // Only a bike added with no hours on it still needs breaking in
@@ -54,12 +57,12 @@ function nextTask(parts: PartStatus[]) {
 }
 
 // A task is due at its hour or month limit, whichever comes first
-function partStatus(c: Component, v: VehicleRow, today: string): PartStatus {
+function partStatus(c: Component, v: VehicleRow, today: string, timeZone?: string): PartStatus {
   const used = hoursSinceService(c, v.components, v.rides, v.services);
   const { intervalHours, basis } = taskInterval(c, v.components, v.rides, v.services, breakInHours(v));
   const remaining = intervalHours === null ? null : intervalHours - used;
   const hourStatus = status(intervalHours, used);
-  const addedOn = v.created_at ? new Date(v.created_at).toLocaleDateString('en-CA') : today;
+  const addedOn = v.created_at ? localDate(new Date(v.created_at), timeZone) : today;
   const date = dateDue(c, v.components, v.services, addedOn, today);
   const byDate = date !== null && (remaining === null || URGENCY[date.status] > URGENCY[hourStatus]);
 
@@ -78,11 +81,11 @@ function partStatus(c: Component, v: VehicleRow, today: string): PartStatus {
   };
 }
 
-export function toDetail(v: VehicleRow): VehicleDetail {
-  const today = new Date().toLocaleDateString('en-CA');
+export function toDetail(v: VehicleRow, timeZone?: string): VehicleDetail {
+  const today = localDate(new Date(), timeZone);
   const parts = v.components
     .filter((c) => !c.pre_ride)
-    .map((c) => partStatus(c, v, today))
+    .map((c) => partStatus(c, v, today, timeZone))
     .sort(compareUrgency);
   const next = parts.at(0);
 
