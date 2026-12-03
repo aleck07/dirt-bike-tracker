@@ -19,6 +19,10 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/components
       interval_months: body.intervalMonths,
       cost: body.cost,
       notes: body.notes,
+      initial_hours: body.initialHours,
+      initial_on: body.initialHours === undefined ? undefined : body.initialOn,
+      initial_time: body.initialHours === undefined ? undefined : body.initialTime,
+      last_done_on: body.lastDoneOn,
     })
     .eq('id', id)
     .select()

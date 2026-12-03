@@ -152,8 +152,15 @@ export const componentUpdate = z
     intervalHours: intervalHours.nullable(),
     intervalMonths: intervalMonths.nullable(),
     cost: money.nullable(),
+    initialHours: hours,
+    initialOn: isoDate,
+    initialTime: timeOfDay,
+    lastDoneOn: isoDate,
   })
-  .partial();
+  .partial()
+  .refine((c) => c.initialHours === undefined || (c.initialOn !== undefined && c.initialTime !== undefined), {
+    message: 'Hours since a task was done need a date and time',
+  });
 
 export const forecastQuery = z.object({
   hours: z.coerce.number().pipe(seasonHours).optional(),

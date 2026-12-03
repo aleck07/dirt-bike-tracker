@@ -122,6 +122,7 @@ export function taskInterval(
     breakInHours !== null &&
     component.at_break_in &&
     !component.initial_on &&
+    !component.last_done_on &&
     (component.interval_hours === null || breakInHours < component.interval_hours) &&
     resetTimes(component, components, services).length === 0;
   return breakingIn
@@ -138,6 +139,8 @@ function addMonths(date: string, months: number) {
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
+export const monthsFrom = (component: Component) => component.last_done_on ?? component.initial_on;
+
 // The month limit counts from the last time the task was done, or else from when it was added
 export function dateDue(
   component: Component,
@@ -148,7 +151,7 @@ export function dateDue(
 ) {
   if (component.interval_months == null) return null;
   const reset = resetTimes(component, components, services).at(-1)?.at.slice(0, 10);
-  const since = [reset, component.initial_on].filter((d) => d != null).sort().at(-1) ?? addedOn;
+  const since = [reset, monthsFrom(component)].filter((d) => d != null).sort().at(-1) ?? addedOn;
   const dueOn = addMonths(since, component.interval_months);
   const daysLeft = daysBetween(today, dueOn);
   const dateStatus: MaintenanceStatus = daysLeft <= 0 ? 'overdue' : daysLeft <= DUE_SOON_DAYS ? 'due_soon' : 'ok';

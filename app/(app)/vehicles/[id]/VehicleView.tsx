@@ -74,7 +74,12 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
                 sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}
               >
                 <Typography variant="h2">Maintenance schedule</Typography>
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                  {vehicle.parts.length > 0 && (
+                    <LinkButton href={`/vehicles/${vehicle.id}/setup`} size="small">
+                      Set last done
+                    </LinkButton>
+                  )}
                   {vehicle.parts.length > 0 && (
                     <LinkButton href={`/vehicles/${vehicle.id}/parts`} size="small">
                       Edit parts

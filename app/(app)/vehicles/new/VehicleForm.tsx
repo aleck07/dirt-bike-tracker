@@ -102,8 +102,15 @@ export default function VehicleForm({ templates = [], vehicle }: { templates?: V
       return;
     }
 
-    if (!vehicle) setValues(empty);
-    router.push(vehicle ? `/vehicles/${vehicle.id}` : '/garage');
+    let destination = vehicle ? `/vehicles/${vehicle.id}` : '/garage';
+    if (!vehicle) {
+      // A used bike's tasks would otherwise all start from zero
+      if (values.templateId && Number(values.startingHours) > 0) {
+        destination = `/vehicles/${(await res.json()).id}/setup`;
+      }
+      setValues(empty);
+    }
+    router.push(destination);
     router.refresh();
   }
 
