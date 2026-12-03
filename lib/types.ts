@@ -102,6 +102,7 @@ export type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; ser
 export interface PartStatus extends Component {
   intervalHours: number | null;
   basis: 'rated' | 'measured';
+  measured: number | null;
   used: number;
   remaining: number | null;
   status: MaintenanceStatus;

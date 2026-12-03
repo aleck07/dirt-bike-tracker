@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { effectiveInterval, hoursSinceService, status, when } from './maintenance';
+import { effectiveInterval, hoursSinceService, measuredLife, status, when } from './maintenance';
 import { seasonHours } from './season';
 import { vehicleStats } from './stats';
 import type { VehicleDetail, VehicleRow, VehicleSummary } from './types';
@@ -37,6 +37,7 @@ export function toDetail(v: VehicleRow): VehicleDetail {
         ...c,
         intervalHours,
         basis,
+        measured: measuredLife(c, v.components, v.rides, v.services),
         used,
         remaining: intervalHours === null ? null : intervalHours - used,
         status: status(intervalHours, used),

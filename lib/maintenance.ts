@@ -43,6 +43,22 @@ function wearBetween(category: ComponentCategory, rides: Ride[], from = '', to?:
     .reduce((sum, r) => sum + adjustedHours(r, category), 0);
 }
 
+// A ride with several conditions counts under each, so shares can add up to more than 1
+export function conditionSummary(rides: Ride[], categories: ComponentCategory[]) {
+  const logged = rides.reduce((sum, r) => sum + r.hours, 0);
+  const conditions = (Object.keys(CONDITION_MULTIPLIERS) as Condition[]).map((condition) => {
+    const hours = rides.filter((r) => r.conditions.includes(condition)).reduce((sum, r) => sum + r.hours, 0);
+    const peak = Math.max(1, ...Object.values(CONDITION_MULTIPLIERS[condition]));
+    return { condition, peak, share: logged > 0 ? hours / logged : 0 };
+  });
+  const harder = [...new Set(categories)]
+    .map((category) => ({ category, hours: wearBetween(category, rides) }))
+    .filter((c) => c.hours - logged > 0.05)
+    .sort((a, b) => b.hours - a.hours);
+
+  return { logged, conditions, harder };
+}
+
 export function hoursSinceService(
   component: Component,
   components: Component[],

@@ -25,7 +25,7 @@ export default function PageHeader({
         {subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
       </Box>
       {actions && (
-        <Stack direction="row" spacing={2}>
+        <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
           {actions}
         </Stack>
       )}
