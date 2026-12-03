@@ -50,6 +50,9 @@ export const vehicleCreate = z.object({
 });
 export type VehicleCreate = z.infer<typeof vehicleCreate>;
 
+export const seasonHours = z.number().min(1).max(2000);
+export const month = z.number().int().min(1).max(12);
+
 // Update schemas have no defaults, so leaving a field out never overwrites it. Null clears it.
 export const vehicleUpdate = z
   .object({
@@ -60,6 +63,9 @@ export const vehicleUpdate = z
     stroke,
     displacementCc: displacement.nullable(),
     startingHours: hours,
+    seasonHours,
+    seasonStartMonth: month,
+    seasonEndMonth: month,
   })
   .partial();
 export type VehicleUpdate = z.infer<typeof vehicleUpdate>;
@@ -121,6 +127,6 @@ export const componentUpdate = z
   .partial();
 
 export const forecastQuery = z.object({
-  hours: z.coerce.number().positive().max(2000).default(70),
+  hours: z.coerce.number().pipe(seasonHours).optional(),
 });
 export type ForecastQuery = z.infer<typeof forecastQuery>;

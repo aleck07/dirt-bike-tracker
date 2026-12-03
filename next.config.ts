@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Without this, pages opened on 127.0.0.1 never hydrate in dev
-  allowedDevOrigins: ['127.0.0.1'],
+  allowedDevOrigins: ['127.0.0.1', '192.168.1.33'],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -1,4 +1,4 @@
-import type { Component, ComponentCategory, Condition, MaintenanceStatus, Ride, Service } from './types';
+import type { Component, ComponentAction, ComponentCategory, Condition, MaintenanceStatus, Ride, Service } from './types';
 
 export const DUE_SOON_HOURS = 2;
 
@@ -79,17 +79,54 @@ export function measuredLife(
 export interface ForecastItem {
   componentId: string;
   name: string;
+  action: ComponentAction;
+  intervalHours: number;
+  basis: 'rated' | 'measured';
+  wearFactor: number;
+  dueNow: boolean;
+  // Planned riding hours from today at which the task falls due
   dueAtHours: number[];
-  unitCost: number;
+  unitCost: number | null;
   totalCost: number;
 }
 
 export interface Forecast {
   plannedHours: number;
   items: ForecastItem[];
+  serviceCount: number;
+  unpricedCount: number;
   totalCost: number;
-  costPerHour: number;
-  costPerRide: number;
+  costPerHour: number | null;
+  costPerRide: number | null;
+}
+
+const EPSILON = 1e-6;
+
+// The shorter of the two, so past habits can bring a service forward but never push it past the manual
+function forecastInterval(component: Component, components: Component[], rides: Ride[], services: Service[]) {
+  const rated = component.interval_hours!;
+  const measured = measuredLife(component, components, rides, services);
+  return measured !== null && measured < rated
+    ? { intervalHours: measured, basis: 'measured' as const }
+    : { intervalHours: rated, basis: 'rated' as const };
+}
+
+function wearFactor(category: ComponentCategory, rides: Ride[]) {
+  const clock = rides.reduce((sum, r) => sum + r.hours, 0);
+  return clock > 0 ? wearBetween(category, rides) / clock : 1;
+}
+
+// Walks the tasks on one part through the season together, because a new part resets all of them
+function schedule(tasks: ForecastItem[], used: number[], plannedHours: number) {
+  const gap = (i: number) => tasks[i].intervalHours / tasks[i].wearFactor;
+  const next = tasks.map((t, i) => Math.max(0, t.intervalHours - used[i]) / t.wearFactor);
+
+  for (let at = Math.min(...next); at <= plannedHours + EPSILON; at = Math.min(...next)) {
+    const due = tasks.map((_, i) => i).filter((i) => next[i] <= at + EPSILON);
+    const replaced = due.filter((i) => tasks[i].action === 'replace');
+    for (const i of replaced.length > 0 ? replaced : due) tasks[i].dueAtHours.push(at);
+    for (const i of replaced.length > 0 ? tasks.keys() : due) next[i] = at + gap(i);
+  }
 }
 
 export function forecast(
@@ -98,6 +135,41 @@ export function forecast(
   services: Service[],
   plannedHours: number,
 ): Forecast {
-  void components; void rides; void services; void plannedHours;
-  throw new Error('TODO: forecast');
+  const tracked = components.filter((c) => !c.pre_ride && c.interval_hours !== null);
+
+  const items = [...Map.groupBy(tracked, (c) => c.name).values()].flatMap((group) => {
+    const used = group.map((c) => hoursSinceService(c, components, rides, services));
+    const tasks: ForecastItem[] = group.map((c) => ({
+      componentId: c.id,
+      name: c.name,
+      action: c.action,
+      ...forecastInterval(c, components, rides, services),
+      wearFactor: wearFactor(c.category, rides),
+      dueNow: false,
+      dueAtHours: [],
+      unitCost: c.cost,
+      totalCost: 0,
+    }));
+    tasks.forEach((t, i) => (t.dueNow = used[i] >= t.intervalHours - EPSILON));
+    schedule(tasks, used, plannedHours);
+    return tasks
+      .filter((t) => t.dueAtHours.length > 0)
+      .map((t) => ({ ...t, totalCost: (t.unitCost ?? 0) * t.dueAtHours.length }));
+  });
+  items.sort((a, b) => a.dueAtHours[0] - b.dueAtHours[0] || a.name.localeCompare(b.name));
+
+  const totalCost = items.reduce((sum, i) => sum + i.totalCost, 0);
+  const hasCosts = items.some((i) => i.unitCost !== null);
+  const costPerHour = hasCosts && plannedHours > 0 ? totalCost / plannedHours : null;
+  const rideHours = rides.reduce((sum, r) => sum + r.hours, 0);
+
+  return {
+    plannedHours,
+    items,
+    serviceCount: items.reduce((sum, i) => sum + i.dueAtHours.length, 0),
+    unpricedCount: items.filter((i) => i.unitCost === null).length,
+    totalCost,
+    costPerHour,
+    costPerRide: costPerHour !== null && rides.length > 0 ? costPerHour * (rideHours / rides.length) : null,
+  };
 }

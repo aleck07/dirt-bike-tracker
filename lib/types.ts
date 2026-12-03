@@ -42,6 +42,9 @@ export interface Vehicle {
   stroke: 2 | 4;
   displacement_cc: number | null;
   starting_hours: number;
+  season_hours: number | null;
+  season_start_month: number | null;
+  season_end_month: number | null;
   created_at: string;
 }
 

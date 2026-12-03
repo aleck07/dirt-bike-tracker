@@ -1,37 +1,48 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Skeleton from '@mui/material/Skeleton';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import PageHeader from '@/app/components/PageHeader';
+import Stack from '@mui/material/Stack';
 import EmptyState from '@/app/components/EmptyState';
+import PageHeader from '@/app/components/PageHeader';
+import TextLink from '@/app/components/TextLink';
+import { getVehicleRows } from '@/lib/garage';
+import { forecast } from '@/lib/maintenance';
 import { createClient } from '@/lib/supabase/server';
+import ForecastControls from './ForecastControls';
+import ForecastView from './ForecastView';
+import { readPlan } from './plan';
 
 export const metadata: Metadata = { title: 'Season forecast · RevLog' };
 
-async function Forecast() {
-  const supabase = await createClient();
-  void supabase;
-  // TODO: load real data
+async function SeasonForecast({ searchParams }: { searchParams: PageProps<'/forecast'>['searchParams'] }) {
+  const params = await searchParams;
+  const vehicles = await getVehicleRows(await createClient());
+
+  if (vehicles.length === 0) {
+    return (
+      <EmptyState title="No vehicles yet">
+        <TextLink href="/vehicles/new">Add a bike</TextLink> to see its forecast.
+      </EmptyState>
+    );
+  }
+
+  const vehicle = vehicles.find((v) => v.id === params.vehicle) ?? vehicles[0];
+  const plan = readPlan(params, vehicle);
+
   return (
-    <Card>
-      <CardContent>
-        <Typography variant="h2" sx={{ mb: 2 }}>Planned riding</Typography>
-        <TextField label="Planned hours this season" type="number" defaultValue={70} sx={{ mb: 3, maxWidth: 260 }} />
-        <EmptyState title="Add a vehicle to see its forecast" />
-      </CardContent>
-    </Card>
+    <Stack spacing={2}>
+      <ForecastControls key={JSON.stringify(plan)} vehicles={vehicles.map(({ id, name }) => ({ id, name }))} plan={plan} />
+      <ForecastView forecast={forecast(vehicle.components, vehicle.rides, vehicle.services, plan.hours)} plan={plan} />
+    </Stack>
   );
 }
 
-export default function ForecastPage() {
+export default function ForecastPage({ searchParams }: PageProps<'/forecast'>) {
   return (
     <>
       <PageHeader title="Season forecast" subtitle="When services fall due and what the season will cost" />
       <Suspense fallback={<Skeleton variant="rounded" height={400} />}>
-        <Forecast />
+        <SeasonForecast searchParams={searchParams} />
       </Suspense>
     </>
   );

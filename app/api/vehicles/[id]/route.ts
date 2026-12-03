@@ -32,6 +32,9 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/vehicles/[
       stroke: body.stroke,
       displacement_cc: body.displacementCc,
       starting_hours: body.startingHours,
+      season_hours: body.seasonHours,
+      season_start_month: body.seasonStartMonth,
+      season_end_month: body.seasonEndMonth,
     })
     .eq('id', id)
     .select()
