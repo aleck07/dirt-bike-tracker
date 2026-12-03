@@ -19,10 +19,12 @@ export default function RidingConditions({ vehicle }: { vehicle: VehicleDetail }
       <CardContent>
         <Typography variant="h2">Riding conditions</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Harsher conditions count for more than clock hours.
+          {logged > 0
+            ? 'Harsher conditions count for more than clock hours.'
+            : 'Log a ride to see how conditions affect wear.'}
         </Typography>
         <Stack spacing={1.5}>
-          {conditions.map(({ condition, peak, share }) => (
+          {conditions.filter((c) => c.share > 0).map(({ condition, peak, share }) => (
             <div key={condition}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
@@ -36,10 +38,14 @@ export default function RidingConditions({ vehicle }: { vehicle: VehicleDetail }
             </div>
           ))}
         </Stack>
-        <Divider sx={{ my: 2 }} />
-        <Typography variant="body2" sx={{ fontWeight: 500 }}>
-          {logged.toFixed(1)} h logged
-        </Typography>
+        {logged > 0 && (
+          <>
+            <Divider sx={{ my: 2 }} />
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {logged.toFixed(1)} h logged
+            </Typography>
+          </>
+        )}
         {harder.map((c) => (
           <Stack key={c.category} direction="row" sx={{ justifyContent: 'space-between', mt: 0.5 }}>
             <Typography variant="body2" color="text.secondary">

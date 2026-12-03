@@ -126,9 +126,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {drawerContent}
       </Drawer>
 
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, md: 6 }, maxWidth: 1200 }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, md: 4, xl: 6 } }}>
         <Toolbar sx={{ display: { md: 'none' } }} />
-        {children}
+        <Box sx={{ maxWidth: 1600, mx: 'auto' }}>{children}</Box>
       </Box>
     </Box>
   );

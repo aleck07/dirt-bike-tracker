@@ -58,7 +58,7 @@ async function Garage() {
         </Typography>
         <Grid container spacing={2}>
           {vehicles.map((v) => (
-            <Grid key={v.id} size={{ xs: 12, md: 6, lg: 4 }}>
+            <Grid key={v.id} size={{ xs: 12, md: 6, lg: 4, xl: 3 }}>
               <VehicleCard vehicle={v} />
             </Grid>
           ))}
