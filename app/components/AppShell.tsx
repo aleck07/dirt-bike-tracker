@@ -11,13 +11,13 @@ import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import Typography from '@mui/material/Typography';
 import MenuIcon from '@mui/icons-material/Menu';
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import BarChartOutlined from '@mui/icons-material/BarChartOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import { createClient } from '@/lib/supabase/client';
+import Logo from './Logo';
 
 const DRAWER_WIDTH = 240;
 
@@ -69,9 +69,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <Typography variant="h1" component="div" sx={{ fontSize: '1.75rem', mb: 3, mt: 1 }}>
-        RevLog
-      </Typography>
+      <Box component={Link} href="/garage" onClick={closeMobile} sx={{ alignSelf: 'flex-start', mb: 3, mt: 1, px: 1 }}>
+        <Logo variant="onDark" height={40} />
+      </Box>
       {/* usePathname suspends on /vehicles/[id] */}
       <Suspense fallback={<NavLinks pathname={null} onNavigate={closeMobile} />}>
         <ActiveNavLinks onNavigate={closeMobile} />
@@ -103,9 +103,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <IconButton edge="start" aria-label="Open navigation" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
             <MenuIcon />
           </IconButton>
-          <Typography variant="h1" component="div" sx={{ fontSize: '1.5rem' }}>
-            RevLog
-          </Typography>
+          <Box component={Link} href="/garage" sx={{ display: 'flex' }}>
+            <Logo variant="onLight" height={32} />
+          </Box>
         </Toolbar>
       </AppBar>
       <Drawer
