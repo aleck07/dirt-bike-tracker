@@ -25,7 +25,7 @@ const empty = {
 };
 
 function templateLabel(t: VehicleTemplate) {
-  return [t.year, t.make, t.model].filter(Boolean).join(' ');
+  return [t.year, t.make, t.model, t.variant && `(${t.variant})`].filter(Boolean).join(' ');
 }
 
 function fromVehicle(v: Vehicle): typeof empty {
@@ -102,8 +102,15 @@ export default function VehicleForm({ templates = [], vehicle }: { templates?: V
       return;
     }
 
-    if (!vehicle) setValues(empty);
-    router.push(vehicle ? `/vehicles/${vehicle.id}` : '/garage');
+    let destination = vehicle ? `/vehicles/${vehicle.id}` : '/garage';
+    if (!vehicle) {
+      // A used bike's tasks would otherwise all start from zero
+      if (values.templateId && Number(values.startingHours) > 0) {
+        destination = `/vehicles/${(await res.json()).id}/setup`;
+      }
+      setValues(empty);
+    }
+    router.push(destination);
     router.refresh();
   }
 

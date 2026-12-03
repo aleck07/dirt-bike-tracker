@@ -30,9 +30,14 @@ export default function LifeBars({ part }: { part: PartLife }) {
   return (
     <Box sx={{ mb: 2.5 }}>
       <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', mb: 0.75 }}>
-        <Typography variant="body2" sx={{ fontWeight: 500 }}>
-          {part.name} ({part.action})
-        </Typography>
+        <Box>
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+            {part.name} ({part.action})
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {part.serviceCount} {part.serviceCount === 1 ? 'service' : 'services'} logged
+          </Typography>
+        </Box>
         <Typography variant="body2" color="text.secondary">
           {difference === 0 ? 'Matches rated' : `${Math.abs(difference)}% ${difference > 0 ? 'longer' : 'shorter'}`}
         </Typography>

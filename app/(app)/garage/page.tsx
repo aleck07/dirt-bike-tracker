@@ -10,9 +10,10 @@ import StatCard from '@/app/components/StatCard';
 import VehicleCard from '@/app/components/VehicleCard';
 import EmptyState from '@/app/components/EmptyState';
 import { money } from '@/lib/format';
-import { getVehicleRows, toDetail } from '@/lib/garage';
+import { compareUrgency, getVehicleRows, toDetail } from '@/lib/garage';
 import { averageCostPerRide, sum, vehicleStats } from '@/lib/stats';
 import { createClient } from '@/lib/supabase/server';
+import { requestTimeZone } from '@/lib/time-zone';
 import NeedsAttention from './NeedsAttention';
 
 export const metadata: Metadata = { title: 'Garage · RevLog' };
@@ -24,11 +25,12 @@ async function Garage() {
     return <EmptyState title="No vehicles yet">Add your first bike to start tracking hours.</EmptyState>;
   }
 
-  const vehicles = rows.map(toDetail);
+  const timeZone = await requestTimeZone();
+  const vehicles = rows.map((row) => toDetail(row, timeZone));
   const stats = rows.map(vehicleStats);
   const attention = vehicles
     .flatMap((vehicle) => vehicle.parts.filter((p) => p.status !== 'ok').map((part) => ({ part, vehicle })))
-    .sort((a, b) => a.part.remaining! - b.part.remaining!);
+    .sort((a, b) => compareUrgency(a.part, b.part));
   const overdue = attention.filter((a) => a.part.status === 'overdue').length;
   const across = `Across ${vehicles.length} ${vehicles.length === 1 ? 'vehicle' : 'vehicles'}`;
 
@@ -58,7 +60,7 @@ async function Garage() {
         </Typography>
         <Grid container spacing={2}>
           {vehicles.map((v) => (
-            <Grid key={v.id} size={{ xs: 12, md: 6, lg: 4 }}>
+            <Grid key={v.id} size={{ xs: 12, md: 6, lg: 4, xl: 3 }}>
               <VehicleCard vehicle={v} />
             </Grid>
           ))}

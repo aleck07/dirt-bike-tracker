@@ -21,7 +21,7 @@ export function adjustedHours(ride: Pick<Ride, 'hours' | 'conditions'>, category
 export const when = (date: string, time: string) => `${date} ${time.slice(0, 5)}`;
 
 // When this task was last reset, oldest first
-function resetTimes(component: Component, components: Component[], services: Service[]) {
+export function resetTimes(component: Component, components: Component[], services: Service[]) {
   // A new part also resets the other tasks on it, e.g. replacing the chain resets lubricating it
   const resetBy = components
     .filter((c) => c.id === component.id || (c.name === component.name && c.action === 'replace'))
@@ -75,7 +75,8 @@ export function hoursSinceService(
   return wearBetween(component.category, rides, reset);
 }
 
-// TODO: date intervals and break-in items
+export const DUE_SOON_DAYS = 14;
+
 export function status(intervalHours: number | null, used: number): MaintenanceStatus {
   if (intervalHours === null) return 'ok';
   const remaining = intervalHours - used;
@@ -109,11 +110,85 @@ export function effectiveInterval(component: Component, components: Component[],
     : { intervalHours: rated, basis: 'rated' as const };
 }
 
+// Until a new bike's break-in task has been done once, it comes due at the break-in hours instead
+export function taskInterval(
+  component: Component,
+  components: Component[],
+  rides: Ride[],
+  services: Service[],
+  breakInHours: number | null,
+) {
+  const breakingIn =
+    breakInHours !== null &&
+    component.at_break_in &&
+    !component.initial_on &&
+    !component.last_done_on &&
+    (component.interval_hours === null || breakInHours < component.interval_hours) &&
+    resetTimes(component, components, services).length === 0;
+  return breakingIn
+    ? { intervalHours: breakInHours, basis: 'break_in' as const }
+    : effectiveInterval(component, components, rides, services);
+}
+
+// Adds calendar months, staying inside the target month: 31 Jan + 1 is the end of February
+function addMonths(date: string, months: number) {
+  const [year, month, day] = date.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+export const monthsFrom = (component: Component) => component.last_done_on ?? component.initial_on;
+
+// The month limit counts from the last time the task was done, or else from when it was added
+export function dateDue(
+  component: Component,
+  components: Component[],
+  services: Service[],
+  addedOn: string,
+  today: string,
+) {
+  if (component.interval_months == null) return null;
+  const reset = resetTimes(component, components, services).at(-1)?.at.slice(0, 10);
+  const since = [reset, monthsFrom(component)].filter((d) => d != null).sort().at(-1) ?? addedOn;
+  const dueOn = addMonths(since, component.interval_months);
+  const daysLeft = daysBetween(today, dueOn);
+  const dateStatus: MaintenanceStatus = daysLeft <= 0 ? 'overdue' : daysLeft <= DUE_SOON_DAYS ? 'due_soon' : 'ok';
+  return { dueOn, daysLeft, elapsed: Math.max(0, daysBetween(since, today) / daysBetween(since, dueOn)), status: dateStatus };
+}
+
+// Months are counted from year 0, so a season can cross into the next year
+const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+const monthName = (index: number) => `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+
+// The season underway, or else the next one to start
+function seasonWindow(from: number, to: number, today: string) {
+  const length = ((to - from + 12) % 12) + 1;
+  const now = monthIndex(today);
+  const offset = ((now % 12) - (from - 1) + 12) % 12;
+  return { start: offset < length ? now - offset : now - offset + 12, length };
+}
+
+function monthsInto(date: string, start: number) {
+  const [year, month, day] = date.split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return monthIndex(date) - start + (day - 1) / daysInMonth;
+}
+
+export interface SeasonCalendar {
+  from: number;
+  to: number;
+  today: string;
+  addedOn: string;
+}
+
 export interface ForecastItem {
   componentId: string;
   name: string;
   action: ComponentAction;
-  intervalHours: number;
+  intervalHours: number | null;
+  intervalMonths: number | null;
   basis: 'rated' | 'measured';
   wearFactor: number;
   dueNow: boolean;
@@ -131,6 +206,8 @@ export interface Forecast {
   totalCost: number;
   costPerHour: number | null;
   costPerRide: number | null;
+  // First and last month (YYYY-MM) that date limits were checked against
+  season: { start: string; end: string } | null;
 }
 
 const EPSILON = 1e-6;
@@ -140,16 +217,29 @@ function wearFactor(category: ComponentCategory, rides: Ride[]) {
   return clock > 0 ? wearBetween(category, rides) / clock : 1;
 }
 
+// When each task's limits fall, as planned riding hours. Infinity means it has no limit of that kind.
+interface Limits {
+  firstHours: number;
+  firstDate: number;
+  dateGap: number;
+}
+
 // Walks the tasks on one part through the season together, because a new part resets all of them
-function schedule(tasks: ForecastItem[], used: number[], plannedHours: number) {
-  const gap = (i: number) => tasks[i].intervalHours / tasks[i].wearFactor;
-  const next = tasks.map((t, i) => Math.max(0, t.intervalHours - used[i]) / t.wearFactor);
+function schedule(tasks: ForecastItem[], limits: Limits[], plannedHours: number) {
+  const next = limits.map((l) => Math.min(l.firstHours, l.firstDate));
+  const after = (i: number, at: number) => {
+    const { intervalHours, wearFactor } = tasks[i];
+    const byHours = intervalHours === null ? Infinity : at + intervalHours / wearFactor;
+    const byDate = at + limits[i].dateGap;
+    // A date landing right on the end of the season belongs to the next one
+    return Math.min(byHours, byDate < plannedHours - EPSILON ? byDate : Infinity);
+  };
 
   for (let at = Math.min(...next); at <= plannedHours + EPSILON; at = Math.min(...next)) {
     const due = tasks.map((_, i) => i).filter((i) => next[i] <= at + EPSILON);
     const replaced = due.filter((i) => tasks[i].action === 'replace');
     for (const i of replaced.length > 0 ? replaced : due) tasks[i].dueAtHours.push(at);
-    for (const i of replaced.length > 0 ? tasks.keys() : due) next[i] = at + gap(i);
+    for (const i of replaced.length > 0 ? tasks.keys() : due) next[i] = after(i, at);
   }
 }
 
@@ -158,26 +248,54 @@ export function forecast(
   rides: Ride[],
   services: Service[],
   plannedHours: number,
+  breakInHours: number | null = null,
+  calendar: SeasonCalendar | null = null,
 ): Forecast {
-  const tracked = components.filter((c) => !c.pre_ride && c.interval_hours !== null);
+  const season = calendar && seasonWindow(calendar.from, calendar.to, calendar.today);
+  const tracked = components.filter(
+    (c) => !c.pre_ride && (c.interval_hours !== null || (calendar !== null && c.interval_months != null)),
+  );
+
+  // Planned hours are spread evenly over the months, which puts dates and hours on one scale
+  function dateLimits(c: Component) {
+    const date = calendar && dateDue(c, components, services, calendar.addedOn, calendar.today);
+    if (!date || !season) return { overdue: false, firstDate: Infinity, dateGap: Infinity };
+    const perMonth = plannedHours / season.length;
+    const overdue = date.daysLeft <= 0;
+    const first = overdue ? 0 : Math.max(0, monthsInto(date.dueOn, season.start)) * perMonth;
+    return {
+      overdue,
+      firstDate: first < plannedHours - EPSILON ? first : Infinity,
+      dateGap: c.interval_months! * perMonth,
+    };
+  }
 
   const items = [...Map.groupBy(tracked, (c) => c.name).values()].flatMap((group) => {
-    const used = group.map((c) => hoursSinceService(c, components, rides, services));
-    const intervals = group.map((c) => effectiveInterval(c, components, rides, services));
-    const tasks: ForecastItem[] = group.map((c, i) => ({
-      componentId: c.id,
-      name: c.name,
-      action: c.action,
-      basis: intervals[i].basis,
-      intervalHours: intervals[i].intervalHours!,
-      wearFactor: wearFactor(c.category, rides),
-      dueNow: false,
-      dueAtHours: [],
-      unitCost: c.cost,
-      totalCost: 0,
-    }));
-    tasks.forEach((t, i) => (t.dueNow = used[i] >= t.intervalHours - EPSILON));
-    schedule(tasks, used, plannedHours);
+    const tasks: ForecastItem[] = group.map((c) => {
+      const interval = effectiveInterval(c, components, rides, services);
+      return {
+        componentId: c.id,
+        name: c.name,
+        action: c.action,
+        basis: interval.basis,
+        intervalHours: interval.intervalHours,
+        intervalMonths: calendar ? (c.interval_months ?? null) : null,
+        wearFactor: wearFactor(c.category, rides),
+        dueNow: false,
+        dueAtHours: [],
+        unitCost: c.cost,
+        totalCost: 0,
+      };
+    });
+    const limits = group.map((c, i) => {
+      const used = hoursSinceService(c, components, rides, services);
+      const first = taskInterval(c, components, rides, services, breakInHours).intervalHours;
+      const { overdue, firstDate, dateGap } = dateLimits(c);
+      tasks[i].dueNow = overdue || (first !== null && used >= first - EPSILON);
+      const firstHours = first === null ? Infinity : Math.max(0, first - used) / tasks[i].wearFactor;
+      return { firstHours, firstDate, dateGap };
+    });
+    schedule(tasks, limits, plannedHours);
     return tasks
       .filter((t) => t.dueAtHours.length > 0)
       .map((t) => ({ ...t, totalCost: (t.unitCost ?? 0) * t.dueAtHours.length }));
@@ -197,5 +315,6 @@ export function forecast(
     totalCost,
     costPerHour,
     costPerRide: costPerHour !== null && rides.length > 0 ? costPerHour * (rideHours / rides.length) : null,
+    season: season && { start: monthName(season.start), end: monthName(season.start + season.length - 1) },
   };
 }

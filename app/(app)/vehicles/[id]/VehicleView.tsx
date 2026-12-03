@@ -6,7 +6,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import LinkButton from '@/app/components/LinkButton';
 import PageHeader from '@/app/components/PageHeader';
+import StatCard from '@/app/components/StatCard';
 import TextLink from '@/app/components/TextLink';
+import { money } from '@/lib/format';
 import type { VehicleDetail } from '@/lib/types';
 import MaintenanceSchedule from './MaintenanceSchedule';
 import PreRideChecklist from './PreRideChecklist';
@@ -14,14 +16,18 @@ import RecentActivity from './RecentActivity';
 import RidingConditions from './RidingConditions';
 
 export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
-  const attention = vehicle.parts.filter((p) => p.status !== 'ok').length;
-  const subtitle = [
-    vehicle.subtitle,
-    `${vehicle.totalHours.toFixed(1)} h`,
-    attention > 0 && `${attention} ${attention === 1 ? 'task needs' : 'tasks need'} attention`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const overdue = vehicle.parts.filter((p) => p.status === 'overdue').length;
+  const dueSoon = vehicle.parts.filter((p) => p.status === 'due_soon').length;
+  const totals = [
+    { label: 'Total hours', value: `${vehicle.totalHours.toFixed(1)} h`, caption: `${vehicle.rides.length} rides logged` },
+    { label: 'Needs attention', value: overdue + dueSoon, caption: `${overdue} overdue, ${dueSoon} due soon` },
+    {
+      label: 'Next up',
+      value: vehicle.dueLabel ?? 'n/a',
+      caption: vehicle.nextItem ?? 'No parts yet',
+    },
+    { label: 'Cost per ride', value: money(vehicle.costPerRide), caption: 'From logged services' },
+  ];
 
   return (
     <>
@@ -33,7 +39,7 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
           </Breadcrumbs>
         }
         title={vehicle.name}
-        subtitle={subtitle}
+        subtitle={vehicle.subtitle}
         actions={
           <>
             <LinkButton href={`/vehicles/${vehicle.id}/edit`} variant="outlined">
@@ -50,6 +56,13 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
           </>
         }
       />
+      <Grid container spacing={2} sx={{ mb: 2 }}>
+        {totals.map((t) => (
+          <Grid key={t.label} size={{ xs: 6, lg: 3 }}>
+            <StatCard {...t} />
+          </Grid>
+        ))}
+      </Grid>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
           <Card>
@@ -61,7 +74,12 @@ export default function VehicleView({ vehicle }: { vehicle: VehicleDetail }) {
                 sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}
               >
                 <Typography variant="h2">Maintenance schedule</Typography>
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                  {vehicle.parts.length > 0 && (
+                    <LinkButton href={`/vehicles/${vehicle.id}/setup`} size="small">
+                      Set last done
+                    </LinkButton>
+                  )}
                   {vehicle.parts.length > 0 && (
                     <LinkButton href={`/vehicles/${vehicle.id}/parts`} size="small">
                       Edit parts

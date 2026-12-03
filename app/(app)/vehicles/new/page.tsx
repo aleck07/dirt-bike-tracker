@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Add vehicle · RevLog' };
 
 async function Form() {
   const supabase = await createClient();
-  const { data, error } = await supabase.from('vehicle_templates').select('*').order('make').order('model');
+  const { data, error } = await supabase.from('vehicle_templates').select('*').order('make').order('model').order('variant');
   if (error) throw error;
 
   return <VehicleForm templates={data} />;

@@ -23,6 +23,8 @@ export interface VehicleTemplate {
   year: number | null;
   stroke: 2 | 4;
   displacement_cc: number | null;
+  variant: string | null;
+  break_in_hours: number | null;
 }
 
 export interface TemplateComponent extends ScheduleFields {
@@ -56,6 +58,7 @@ export interface Component extends ScheduleFields {
   initial_hours: number | null;
   initial_on: string | null;
   initial_time: string | null;
+  last_done_on: string | null;
 }
 
 export interface Ride {
@@ -91,20 +94,29 @@ export interface VehicleSummary {
   totalHours: number;
   status: MaintenanceStatus;
   nextItem: string | null;
-  hoursRemaining: number | null;
+  dueLabel: string | null;
   percentUsed: number;
   costPerRide: number | null;
   seasonHours: number;
 }
 
-export type VehicleRow = Vehicle & { components: Component[]; rides: Ride[]; services: Service[] };
+export type VehicleRow = Vehicle & {
+  components: Component[];
+  rides: Ride[];
+  services: Service[];
+  vehicle_templates?: Pick<VehicleTemplate, 'break_in_hours'> | null;
+};
 
 export interface PartStatus extends Component {
   intervalHours: number | null;
-  basis: 'rated' | 'measured';
+  basis: 'rated' | 'measured' | 'break_in';
   measured: number | null;
   used: number;
   remaining: number | null;
+  dueOn: string | null;
+  daysLeft: number | null;
+  dueLabel: string;
+  percentUsed: number;
   status: MaintenanceStatus;
 }
 
